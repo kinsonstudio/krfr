@@ -23,6 +23,23 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    flavorDimensions += "dist"
+
+    productFlavors {
+        // 官方版：完整功能，GitHub Release / 官网分发
+        create("official") {
+            dimension = "dist"
+            applicationId = "com.github.krfr"
+            buildConfigField("boolean", "OSS", "false")
+        }
+        // 开源版：仓库源码默认构建，功能裁剪、包名独立、界面固定原生风格
+        create("oss") {
+            dimension = "dist"
+            applicationId = "com.github.krfr.oss"
+            buildConfigField("boolean", "OSS", "true")
+        }
+    }
+
     signingConfigs {
         create("release") {
             val keystoreProps = file(System.getProperty("user.home") + "/.keystore/krfr.properties")

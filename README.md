@@ -67,6 +67,20 @@
 4. Select a SIM → change MCC/MNC or carrier name → save
 5. Reboot the device or wait for the config to take effect
 
+### 🧩 Editions
+
+| Edition | Package | Distribution | Notes |
+|---|---|---|---|
+| **Official** | `com.github.krfr` | GitHub Releases · [taiai.asia](https://taiai.asia/krfr.html) | Full feature set, Liquid Glass UI |
+| **Open source** | `com.github.krfr.oss` | Built from this repository | Trimmed feature set, native UI only; shows a notice pointing to the official build |
+
+The code in this repository builds both flavors. The **open-source flavor is the default for self-builds**; the official build is what is published on GitHub Releases.
+
+```bash
+./gradlew :app:assembleOssRelease       # open-source edition  → app/build/outputs/apk/oss/release/
+./gradlew :app:assembleOfficialRelease  # official edition     → app/build/outputs/apk/official/release/
+```
+
 ### 🛠 Build from Source
 
 **Requirements:** Android Studio (Koala or newer) · **JDK 17** (Gradle 8.9 does not support JDK 25) · Android SDK
@@ -74,10 +88,10 @@
 ```bash
 cd krfr
 export JAVA_HOME=$HOME/jdk17/Contents/Home
-./gradlew :app:assembleRelease
+./gradlew :app:assembleOfficialRelease
 ```
 
-APK output: `app/build/outputs/apk/release/app-release.apk`
+APK output: `app/build/outputs/apk/official/release/app-official-release.apk`
 
 > If `ANDROID_SDK_ROOT` points to a wrong path, run `unset ANDROID_SDK_ROOT` first to avoid conflicts with `ANDROID_HOME`.
 

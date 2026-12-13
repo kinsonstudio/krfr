@@ -159,6 +159,7 @@ fun SettingsScreen(
                 logoText = "SE"
             )
 
+            if (!BuildConfig.OSS) {
             SectionLabel(stringResource(R.string.sec_config_data))
             GlassSurface(
                 modifier = Modifier.fillMaxWidth(),
@@ -187,6 +188,7 @@ fun SettingsScreen(
                         onClick = { if (!isBusy) restoreLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
                     )
                 }
+            }
             }
 
             SectionLabel(stringResource(R.string.sec_maintenance))
@@ -278,6 +280,7 @@ fun SettingsScreen(
                         StatusPill("krfr", "info")
                     }
                     Divider(color = MaterialTheme.colorScheme.outlineVariant)
+            if (!BuildConfig.OSS) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -328,6 +331,7 @@ fun SettingsScreen(
                         )
                     }
                     Divider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

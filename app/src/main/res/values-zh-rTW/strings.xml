@@ -173,6 +173,14 @@
     <string name="ui_style_liquid">液態玻璃</string>
     <string name="ui_style_native">原生風格</string>
     <string name="badge_new">New</string>
+    <string name="oss_notice_title">開源版提示</string>
+    <string name="oss_notice_body">您目前使用的是自行打包的開源版，部分功能已裁剪。想體驗完整功能，建議下載官方版。</string>
+    <string name="oss_notice_official">下載官方版</string>
+    <string name="oss_notice_github">GitHub Releases</string>
+    <string name="oss_notice_continue">繼續使用</string>
+    <string name="oss_only_title">官方版專屬功能</string>
+    <string name="oss_only_desc">此功能僅在官方版中提供。</string>
+    <string name="oss_only_cta">前往官網下載官方版</string>
     <string name="style_rose_pink">玫紅</string>
     <string name="style_sunset_orange">暖橙</string>
     <string name="tab_config">配置</string>

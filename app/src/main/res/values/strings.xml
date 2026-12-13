@@ -173,6 +173,14 @@
     <string name="ui_style_liquid">Liquid Glass</string>
     <string name="ui_style_native">Native</string>
     <string name="badge_new">New</string>
+    <string name="oss_notice_title">Open-source build</string>
+    <string name="oss_notice_body">This is a self-built open-source edition with some features removed. For the full experience, please download the official build.</string>
+    <string name="oss_notice_official">Get official build</string>
+    <string name="oss_notice_github">GitHub Releases</string>
+    <string name="oss_notice_continue">Continue</string>
+    <string name="oss_only_title">Official-only feature</string>
+    <string name="oss_only_desc">This feature is only available in the official build.</string>
+    <string name="oss_only_cta">Get the official build</string>
     <string name="style_rose_pink">Rose Pink</string>
     <string name="style_sunset_orange">Sunset Orange</string>
     <string name="tab_config">Config</string>

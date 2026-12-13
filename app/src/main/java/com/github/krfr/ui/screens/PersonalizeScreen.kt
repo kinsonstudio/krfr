@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.github.krfr.BuildConfig
 import com.github.krfr.R
 import com.github.krfr.data.SettingsStore
 import com.github.krfr.manager.CarrierConfigManager
@@ -178,9 +179,11 @@ fun PersonalizeScreen(
             // ============ 软件外观 ============
             SectionLabel(stringResource(R.string.sec_app_style))
 
+            if (!BuildConfig.OSS) {
             // 界面风格：液态玻璃（默认，New）/ 原生
             UiStyleCard(selected = uiStyle, onSelect = onUiStyleChange)
             Spacer(modifier = Modifier.height(10.dp))
+            }
 
             // 语言
             GlassSurface(
@@ -225,6 +228,7 @@ fun PersonalizeScreen(
             }
             Spacer(modifier = Modifier.height(10.dp))
 
+            if (!BuildConfig.OSS) {
             // 配色风格
             GlassSurface(
                 modifier = Modifier.fillMaxWidth(),
@@ -292,6 +296,7 @@ fun PersonalizeScreen(
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
+            }
 
             // 明暗模式
             GlassSurface(
@@ -325,6 +330,7 @@ fun PersonalizeScreen(
             }
             Spacer(modifier = Modifier.height(10.dp))
 
+            if (!BuildConfig.OSS) {
             // 背景图
             GlassSurface(
                 modifier = Modifier.fillMaxWidth(),
@@ -375,6 +381,7 @@ fun PersonalizeScreen(
                 }
             }
             Spacer(modifier = Modifier.height(18.dp))
+            }
 
             // ============ SIM 卡个性化 ============
             SectionLabel(stringResource(R.string.sec_sim_personalize))

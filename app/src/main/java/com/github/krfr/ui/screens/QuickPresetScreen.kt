@@ -30,10 +30,12 @@ import com.github.krfr.manager.LogTexts
 import com.github.krfr.manager.OperationState
 import com.github.krfr.manager.toSimCardsUserMessage
 import com.github.krfr.model.SimCardInfo
+import com.github.krfr.ui.components.OssOnlyScreen
 import com.github.krfr.ui.components.PageHeader
 import com.github.krfr.ui.components.SectionLabel
 import com.github.krfr.ui.components.SoftStatusBanner
 import com.github.krfr.ui.theme.KrfrAdaptive
+import com.github.krfr.BuildConfig
 import com.github.krfr.R
 import com.github.krfr.ui.theme.KrfrCardShape
 import com.github.krfr.ui.theme.KrfrPill
@@ -49,6 +51,15 @@ import com.github.krfr.ui.glass.GlassSurface
 /** 快捷方案页：选定 SIM 后一键应用常用「国家码+运营商」组合 */
 @Composable
 fun QuickPresetScreen() {
+
+    if (BuildConfig.OSS) {
+        OssOnlyScreen(
+            title = stringResource(R.string.quick_title),
+            subtitle = stringResource(R.string.quick_subtitle),
+            logoText = "QP"
+        )
+        return
+    }
     val context = LocalContext.current
     val appContext = remember(context) { context.applicationContext }
     var simCards by remember { mutableStateOf<List<SimCardInfo>>(emptyList()) }

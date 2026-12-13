@@ -23,6 +23,7 @@ import com.github.krfr.manager.LogStore
 import com.github.krfr.manager.OperationState
 import com.github.krfr.manager.ShizukuHelper
 import com.github.krfr.ui.MainScaffold
+import com.github.krfr.ui.components.OssNoticeDialog
 import com.github.krfr.ui.screens.AboutScreen
 import com.github.krfr.ui.screens.LanguageSetupScreen
 import com.github.krfr.ui.screens.ShizukuBlockReason
@@ -49,6 +50,7 @@ class MainActivity : ComponentActivity() {
     private var uiStyle by mutableStateOf(UiStyle.LIQUID_GLASS)
     /** 语言切换：先淡出再 recreate，避免整屏硬切 */
     private var pendingLang by mutableStateOf<String?>(null)
+    private var showOssNotice by mutableStateOf(false)
     private var backgroundPath by mutableStateOf<String?>(null)
     private var appLang by mutableStateOf<String?>(null)
     private var autoPermissionRequestAttempted = false
@@ -93,7 +95,9 @@ class MainActivity : ComponentActivity() {
 
         themeMode = SettingsStore.readThemeMode(this)
         themeStyle = SettingsStore.readThemeStyle(this)
-        uiStyle = SettingsStore.readUiStyle(this)
+        // 开源版：界面固定为原生风格（不提供液态玻璃），并提示前往官方版
+        uiStyle = if (BuildConfig.OSS) UiStyle.NATIVE else SettingsStore.readUiStyle(this)
+        showOssNotice = BuildConfig.OSS
         backgroundPath = SettingsStore.readBackgroundPath(this)
         appLang = LanguageManager.readLanguage(this)
         LanguageManager.initApp(this)
@@ -174,6 +178,9 @@ class MainActivity : ComponentActivity() {
                     )
                 }
                 }
+                }
+                if (showOssNotice) {
+                    OssNoticeDialog(onDismiss = { showOssNotice = false })
                 }
             }
         }

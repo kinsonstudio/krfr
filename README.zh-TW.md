@@ -67,6 +67,20 @@
 4. 選擇 SIM 卡 → 修改國家碼 / 電訊商 → 儲存
 5. 重新啟動手機或等待配置生效
 
+### 🧩 版本說明
+
+| 版本 | 套件名稱 | 發佈方式 | 說明 |
+|---|---|---|---|
+| **官方版** | `com.github.krfr` | GitHub Releases · [官網](https://taiai.asia/krfr.html) | 完整功能，液態玻璃介面 |
+| **開源版** | `com.github.krfr.oss` | 由本倉庫自行建置 | 功能裁剪，僅原生介面；啟動時提示前往官方版 |
+
+本倉庫的程式碼可建置出兩個 flavor，**自行建置預設得到開源版**；GitHub Releases 上發佈的是官方版。
+
+```bash
+./gradlew :app:assembleOssRelease       # 開源版 → app/build/outputs/apk/oss/release/
+./gradlew :app:assembleOfficialRelease  # 官方版 → app/build/outputs/apk/official/release/
+```
+
 ### 🛠 從原始碼建置
 
 **環境要求：** Android Studio（Koala 或更新）· **JDK 17**（Gradle 8.9 不支援 JDK 25）· Android SDK
@@ -74,10 +88,10 @@
 ```bash
 cd krfr
 export JAVA_HOME=$HOME/jdk17/Contents/Home
-./gradlew :app:assembleRelease
+./gradlew :app:assembleOfficialRelease
 ```
 
-APK 輸出：`app/build/outputs/apk/release/app-release.apk`
+APK 輸出：`app/build/outputs/apk/official/release/app-official-release.apk`
 
 > 若環境存在 `ANDROID_SDK_ROOT` 且指向錯誤路徑，先 `unset ANDROID_SDK_ROOT`，避免與 `ANDROID_HOME` 衝突。
 
