@@ -36,6 +36,7 @@ import com.github.krfr.R
 import com.github.krfr.ui.theme.LocalUiStyle
 import com.github.krfr.ui.theme.UiStyle
 import com.github.krfr.ui.theme.clickablePressScale
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import com.github.krfr.ui.theme.isDarkSurface
 import kotlinx.coroutines.launch
 
@@ -131,19 +132,15 @@ fun MiuiPageHeader(
     }
 }
 
-/** MIUI 版式的分节标题：小号、灰色、加粗，不带装饰 */
+/** MIUI 版式的分节标题：使用小米官方 SmallTitle 组件 */
 @Composable
 fun MiuiSectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelMedium.copy(
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 13.sp,
-            letterSpacing = 0.2.sp
-        ),
-        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-        modifier = modifier.padding(start = 4.dp, top = 14.dp, bottom = 8.dp)
-    )
+    MiuiThemeScope {
+        SmallTitle(
+            text = text,
+            modifier = modifier
+        )
+    }
 }
 
 /** 当前是否是 MIUI 版式（液态玻璃 + MIUI 都是，只是材质不同） */

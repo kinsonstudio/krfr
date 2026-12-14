@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,8 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
+import com.github.krfr.ui.components.MiuiThemeScope
+import top.yukonga.miuix.kmp.basic.Card
 
 /**
  * 真玻璃面板：对背景层做 vibrancy + blur + 轻微 lens 折射，再叠高光 / 内阴影 / 半透明底。
@@ -168,29 +171,17 @@ fun GlassSurface(
     real: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    // MIUI 版式：白卡片 + 大圆角 + 柔和投影，无描边
+    // MIUI 版式：直接使用小米官方 Card 组件
     if (LocalUiStyle.current == UiStyle.MIUI) {
-        val dark = isDarkSurface()
-        val fill = if (color.alpha >= 0.99f && color != MaterialTheme.colorScheme.surface) {
-            color
-        } else {
-            if (dark) Color(0xFF1B1D21) else Color.White
-        }
-        return Box(
-            modifier
-                .clip(shape)
-                .background(fill)
-                .shadow(
-                    elevation = 6.dp,
-                    shape = shape,
-                    ambientColor = Color.Black.copy(alpha = if (dark) 0.5f else 0.08f),
-                    spotColor = Color.Black.copy(alpha = if (dark) 0.5f else 0.10f)
-                )
-        ) {
-            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+        MiuiThemeScope {
+            Card(
+                modifier = modifier.fillMaxWidth(),
+                cornerRadius = 16.dp
+            ) {
                 content()
             }
         }
+        return
     }
     // real = false 时退回静态玻璃：列表里靠后的卡片用，控制同屏 RenderEffect 数量
     val panel = if (real) {

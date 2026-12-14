@@ -11,7 +11,7 @@ android {
     }
 
     namespace = "com.github.krfr"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.github.krfr"
@@ -93,6 +93,9 @@ dependencies {
 
     // Liquid Glass（Kyant0/AndroidLiquidGlass）
     implementation("io.github.kyant0:backdrop:1.0.1")
+
+    // 小米官方开源 MIUI 组件（Apache-2.0）
+    implementation("top.yukonga.miuix.kmp:miuix-ui:0.9.0")
 
     // Shizuku
     implementation("dev.rikka.shizuku:api:13.1.5")
