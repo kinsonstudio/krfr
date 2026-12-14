@@ -172,6 +172,7 @@
     <string name="ui_style_desc">Choose liquid glass or the native interface</string>
     <string name="ui_style_liquid">Liquid Glass</string>
     <string name="ui_style_native">Native</string>
+    <string name="ui_style_miui">MIUI</string>
     <string name="badge_new">New</string>
     <string name="oss_notice_title">Open-source build</string>
     <string name="oss_notice_body">This is a self-built open-source edition with some features removed. For the full experience, please download the official build.</string>

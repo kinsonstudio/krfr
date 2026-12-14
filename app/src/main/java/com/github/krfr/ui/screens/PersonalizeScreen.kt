@@ -739,6 +739,13 @@ private fun UiStyleCard(selected: UiStyle, onSelect: (UiStyle) -> Unit) {
                     modifier = Modifier.weight(1f)
                 )
                 UiStyleOption(
+                    style = UiStyle.MIUI,
+                    label = stringResource(R.string.ui_style_miui),
+                    selected = selected == UiStyle.MIUI,
+                    onClick = { onSelect(UiStyle.MIUI) },
+                    modifier = Modifier.weight(1f)
+                )
+                UiStyleOption(
                     style = UiStyle.NATIVE,
                     label = stringResource(R.string.ui_style_native),
                     selected = selected == UiStyle.NATIVE,
@@ -834,6 +841,63 @@ private fun UiStyleOption(
 @Composable
 private fun StylePreview(style: UiStyle, dark: Boolean) {
     val cardRadius = RoundedCornerShape(6.dp)
+    if (style == UiStyle.MIUI) {
+        // MIUI 小样：灰底 + 白卡 + 大标题 + 无指示器底栏
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(if (dark) Color(0xFF0F1013) else Color(0xFFF2F3F5))
+        ) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 9.dp, vertical = 7.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                // 大标题条
+                Box(
+                    Modifier
+                        .width(38.dp)
+                        .height(7.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(if (dark) Color(0xFFEDEEF0) else Color(0xFF14171C))
+                )
+                Spacer(Modifier.height(1.dp))
+                repeat(2) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(16.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(if (dark) Color(0xFF1B1D21) else Color.White)
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(16.dp)
+                    .background(if (dark) Color(0xFF15171A) else Color.White),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                repeat(4) { index ->
+                    Box(
+                        Modifier
+                            .size(if (index == 0) 6.dp else 4.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (index == 0) KrfrAdaptive.link()
+                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                            )
+                    )
+                }
+            }
+        }
+        return
+    }
+
     if (style == UiStyle.LIQUID_GLASS) {
         Box(
             Modifier

@@ -48,8 +48,8 @@ fun GlassScene(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    if (LocalUiStyle.current == UiStyle.NATIVE) {
-        // 原生风格：实心底 + 标准组件，不做任何 backdrop 取样
+    if (LocalUiStyle.current != UiStyle.LIQUID_GLASS) {
+        // 原生 / MIUI：实心底 + 标准组件，不做任何 backdrop 取样
         Box(
             modifier
                 .fillMaxSize()

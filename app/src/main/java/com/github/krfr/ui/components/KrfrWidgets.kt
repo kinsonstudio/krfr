@@ -63,6 +63,10 @@ fun PageHeader(
     logoText: String,
     onRefresh: (() -> Unit)? = null
 ) {
+    if (useMiuiLayout()) {
+        MiuiPageHeader(title = title, subtitle = subtitle, logoText = logoText, onRefresh = onRefresh)
+        return
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -151,6 +155,10 @@ fun PageHeader(
 /** 章节标签 */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+    if (useMiuiLayout()) {
+        MiuiSectionLabel(text = text, modifier = modifier)
+        return
+    }
     Text(
         text.uppercase(),
         style = MaterialTheme.typography.labelSmall.copy(

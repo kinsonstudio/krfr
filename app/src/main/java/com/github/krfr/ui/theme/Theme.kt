@@ -251,6 +251,17 @@ fun KrfrTheme(
             outline = if (darkTheme) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.78f),
             outlineVariant = if (darkTheme) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.62f)
         )
+    } else if (uiStyle == UiStyle.MIUI) {
+        // MIUI 风格：中性灰底 + 纯白卡片，强调色沿用主题蓝
+        baseScheme.copy(
+            background = if (darkTheme) Color(0xFF0F1013) else Color(0xFFF2F3F5),
+            surface = if (darkTheme) Color(0xFF1B1D21) else Color.White,
+            surfaceVariant = if (darkTheme) Color(0xFF23262B) else Color(0xFFF5F6F8),
+            onSurface = if (darkTheme) Color(0xFFEDEEF0) else Color(0xFF14171C),
+            onSurfaceVariant = if (darkTheme) Color(0xFFA9ADB5) else Color(0xFF7C828C),
+            outline = if (darkTheme) Color(0xFF3A3E45) else Color(0xFFE6E8EC),
+            outlineVariant = if (darkTheme) Color(0xFF2C3036) else Color(0xFFEEF0F3)
+        )
     } else {
         baseScheme.copy(
             background = baseScheme.background,

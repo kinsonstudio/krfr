@@ -55,6 +55,7 @@ import com.github.krfr.ui.screens.SettingsScreen
 import com.github.krfr.ui.screens.SimStatusScreen
 import com.github.krfr.ui.theme.KrfrAdaptive
 import com.github.krfr.ui.theme.LiquidGlassBackground
+import com.github.krfr.ui.theme.LocalUiStyle
 import com.github.krfr.ui.theme.ThemeMode
 import com.github.krfr.ui.theme.ThemeStyle
 import com.github.krfr.ui.theme.UiStyle
@@ -123,6 +124,7 @@ fun MainScaffold(
                 content = screens
             )
         } else {
+            // 液态玻璃 与 MIUI 共用同一套背景/取样层，只是版式与底栏材质不同
             GlassMainLayout(
                 selectedTab = selectedTab,
                 onSelect = { selectedTab = it },
@@ -144,6 +146,7 @@ private fun GlassMainLayout(
     backgroundPath: String?,
     content: @Composable (MainTab) -> Unit
 ) {
+    val uiStyle = LocalUiStyle.current
     val base = glassBaseColor(darkBg)
 
     // 背景层：只录流体背景 + 壁纸，供页面卡片取样（卡片的玻璃折射的是背景，不会自我循环）
@@ -169,8 +172,20 @@ private fun GlassMainLayout(
                         .fillMaxSize()
                         .layerBackdrop(bgBackdrop)
                 ) {
-                    LiquidGlassBackground(style = themeStyle, dark = darkBg)
-                    GlassBackdropImage(path = backgroundPath, dark = darkBg)
+                    if (uiStyle == UiStyle.MIUI) {
+                        // MIUI 版式：中性底色 + 壁纸，不用流体光斑
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.background)
+                        )
+                        if (backgroundPath != null) {
+                            GlassBackdropImage(path = backgroundPath, dark = darkBg, withScrim = true)
+                        }
+                    } else {
+                        LiquidGlassBackground(style = themeStyle, dark = darkBg)
+                        GlassBackdropImage(path = backgroundPath, dark = darkBg)
+                    }
                 }
 
                 Scaffold(
@@ -198,14 +213,22 @@ private fun GlassMainLayout(
             }
         }
 
-        // 悬浮液态玻璃 Tab 栏：按深浅色重建，避免主题切换后旧 GraphicsLayer 残留
-        key(darkBg) {
-            LiquidBottomBar(
-                selected = selectedTab,
-                onSelect = onSelect,
-                backdrop = pageBackdrop,
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
+        // 底部栏：MIUI 版式用贴底实心栏，液态玻璃用悬浮玻璃栏
+        key(darkBg, uiStyle) {
+            if (uiStyle == UiStyle.MIUI) {
+                MiuiBottomBar(
+                    selected = selectedTab,
+                    onSelect = onSelect,
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
+            } else {
+                LiquidBottomBar(
+                    selected = selectedTab,
+                    onSelect = onSelect,
+                    backdrop = pageBackdrop,
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
+            }
         }
     }
 }

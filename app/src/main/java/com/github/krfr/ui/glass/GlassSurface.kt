@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -44,6 +45,15 @@ fun Modifier.realGlass(
     elevated: Boolean = false,
     backdrop: Backdrop? = LocalGlassBackdrop.current
 ): Modifier {
+    if (LocalUiStyle.current == UiStyle.MIUI) {
+        // MIUI 版式：白卡 + 柔和投影（液态玻璃风格走下面的真玻璃分支）
+        val dark = isDarkSurface()
+        val fill = if (tint != Color.Unspecified) tint else if (dark) Color(0xFF1B1D21) else Color.White
+        return this
+            .clip(shape)
+            .background(fill)
+            .shadow(6.dp, shape, ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.10f))
+    }
     if (LocalUiStyle.current == UiStyle.NATIVE) {
         // 原生风格：实心卡片 + 1dp 描边，没有任何 RenderEffect
         val fill = if (tint != Color.Unspecified) tint else MaterialTheme.colorScheme.surface
@@ -158,6 +168,30 @@ fun GlassSurface(
     real: Boolean = true,
     content: @Composable () -> Unit
 ) {
+    // MIUI 版式：白卡片 + 大圆角 + 柔和投影，无描边
+    if (LocalUiStyle.current == UiStyle.MIUI) {
+        val dark = isDarkSurface()
+        val fill = if (color.alpha >= 0.99f && color != MaterialTheme.colorScheme.surface) {
+            color
+        } else {
+            if (dark) Color(0xFF1B1D21) else Color.White
+        }
+        return Box(
+            modifier
+                .clip(shape)
+                .background(fill)
+                .shadow(
+                    elevation = 6.dp,
+                    shape = shape,
+                    ambientColor = Color.Black.copy(alpha = if (dark) 0.5f else 0.08f),
+                    spotColor = Color.Black.copy(alpha = if (dark) 0.5f else 0.10f)
+                )
+        ) {
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                content()
+            }
+        }
+    }
     // real = false 时退回静态玻璃：列表里靠后的卡片用，控制同屏 RenderEffect 数量
     val panel = if (real) {
         Modifier.realGlass(
