@@ -48,11 +48,11 @@
 | 🌐 | **三語介面** | 英文 / 简体中文 / 繁體中文，全部介面文字本地化，首次進入自動匹配系統語言 |
 | 🔄 | **檢查更新** | 內建更新檢測，優先走國內伺服器（GitHub API 自動兜底） |
 
-> **v2.2.0** 重做設定、狀態、快捷、個人化和偏好頁面，快捷方案可依地區篩選。 修復自訂電訊商名稱回填，分別核對卡名、訂閱名稱與 SPN。狀態列顯示依系統而異。
+> **v2.2.1** 移除分頁圖示重影和多餘高光，還原與儲存按鈕改為獨立懸浮膠囊。 還原後重新核對目前的 SIM 卡，區分已清除、待確認及失敗。新增首次操作動畫，可在設定中重播。 覆蓋指數按已設定欄位的系統讀取結果計算。官方版儲存非 CN 地區後，低於 80 分時可在前景自動補寫一次，還原即停止。實際 SIM 身分不變。
 
 <p align="center">
-  <img src="docs/krfr-220-config.png" width="245" alt="krfr 2.2.0 · SIM" />
-  <img src="docs/krfr-220-toolbox.png" width="245" alt="krfr 2.2.0 · TikTok" />
+  <img src="docs/krfr-221-config.png" width="245" alt="krfr 2.2.1 · SIM" />
+  <img src="docs/krfr-221-tour.png" width="245" alt="krfr 2.2.1 · Tour" />
 </p>
 
 ### 📱 （舊版介面）應用截圖
@@ -121,7 +121,7 @@ app/src/main/java/com/github/krfr/
 
 - **Kotlin + Jetpack Compose**（Material 3）
 - **Shizuku**（`rikka.shizuku:api:13.1.5`）+ HiddenApiBypass，全程免 Root
-- 套件名稱 `com.github.krfr` · 最新版本 **v2.2.0**
+- 套件名稱 `com.github.krfr` · 最新版本 **v2.2.1**
 - minSdk 26 / targetSdk 35 / compileSdk 37
 
 ### 📄 授權條款

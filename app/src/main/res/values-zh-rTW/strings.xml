@@ -262,4 +262,21 @@
     <string name="tt_help">TikTok 官方疑難排解指南</string>
     <string name="tt_changed">網路已切換，請重新檢測。</string>
     <string name="tt_sim_read_error">無法讀取 SIM 資訊，請檢查 Shizuku 授權及系統相容性。</string>
+    <string name="reset_pending">已送出還原，暫時無法讀取，請重新整理確認</string>
+    <string name="coverage_index">覆蓋指數</string>
+    <string name="auto_repair">SIM %1$d · 正在複核覆蓋指數</string>
+    <string name="repair_readback">已自動補寫一次，正在讀取系統狀態</string>
+    <string name="repair_incomplete">自動補寫未確認，請查看記錄</string>
+    <string name="tour_skip">略過</string>
+    <string name="tour_next">下一步</string>
+    <string name="tour_start">開始使用</string>
+    <string name="tour_replay">操作導覽</string>
+    <string name="tour_one">選擇要設定的卡</string>
+    <string name="tour_two">選擇地區與電訊商</string>
+    <string name="tour_three">儲存後檢查結果</string>
+    <string name="tour_detail_one">輕點 SIM 卡選單切換主副卡。每張卡單獨保留草稿。示範不會更改設定。</string>
+    <string name="tour_detail_two">選好國家碼後，可選預設或輸入自訂名稱。輕點懸浮的「儲存設定」套用至目前的卡。</string>
+    <string name="tour_detail_three">覆蓋指數依系統地區與名稱的讀取結果計分。儲存境外地區後低於 80 分會自動補寫一次。還原會停止補寫，真實 SIM 身分不變。</string>
+    <string name="tour_oss">覆蓋指數依地區與名稱的系統讀取結果計分。還原可清除覆蓋，真實 SIM 身分不變。</string>
+    <string name="tour_demo">操作示範</string>
 </resources>

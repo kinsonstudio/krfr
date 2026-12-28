@@ -155,7 +155,7 @@ private fun NativeBottomBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
         MainTab.entries.forEach { tab ->
             val isSelected = selected == tab
             val iconScale by animateFloatAsState(
-                targetValue = if (isSelected) 1.04f else 0.96f,
+                targetValue = if (isSelected) 1.08f else 0.88f,
                 animationSpec = tween(220),
                 label = "tab-icon-scale"
             )
@@ -173,7 +173,7 @@ private fun NativeBottomBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
                 label = {
                     Text(
                         stringResource(tab.labelRes),
-                        style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                        maxLines = 1,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                     )
                 },

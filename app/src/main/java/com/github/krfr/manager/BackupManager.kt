@@ -56,8 +56,8 @@ object BackupManager {
         }
     }
 
-    /** 恢复备份：每个卡槽写回或还原。返回应用了配置的卡槽数。 */
-    fun applyBackup(context: Context, slots: List<SlotConfig>): Int {
+    /** 恢复备份：每个卡槽写回或还原。分别返回应用槽数与回读提示。 */
+    fun applyBackup(context: Context, slots: List<SlotConfig>): Pair<Int, List<String>> {
         val cards = CarrierConfigManager.getSimCards(context, forceRefresh = true).associateBy { it.slot }
         var applied = 0
         val warnings = mutableListOf<String>()
@@ -74,7 +74,6 @@ object BackupManager {
         }
         check(applied > 0) { com.github.krfr.data.LanguageManager.applyLocale(context)
             .getString(com.github.krfr.R.string.no_sim) }
-        check(warnings.isEmpty()) { warnings.joinToString() }
-        return applied
+        return applied to warnings
     }
 }

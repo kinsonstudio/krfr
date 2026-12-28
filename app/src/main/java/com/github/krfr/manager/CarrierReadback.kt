@@ -32,7 +32,14 @@ internal object CarrierReadback {
         var slot: Int? = null
         var reading = false
         val fields = mutableMapOf<String, String>()
-        fun finish() {
+        var emptyHeader = false
+        fun finish(boundary: Boolean = false) {
+            // AOSP overrideConfig(null) leaves an empty PersistableBundle. Its dump has
+            // no keys at all. Require a following section (never accept a truncated EOF).
+            if (reading && emptyHeader && boundary && fields.isEmpty()) {
+                slot?.let { result[it] = emptyMap() }
+            }
+            emptyHeader = false
             val id = slot ?: return
             if (reading && fields.isNotEmpty()) {
                 val values = mutableMapOf<String, String>()
@@ -51,17 +58,22 @@ internal object CarrierReadback {
             val line = raw.trim()
             val header = phone.find(line)
             if (header != null) {
-                finish()
+                finish(boundary = true)
                 slot = header.groupValues[1].toIntOrNull()
             } else if (line.startsWith("mOverrideConfigs")) {
                 finish()
                 if (line.endsWith("null") || line.endsWith("{}")) {
                     slot?.let { result[it] = emptyMap() }
-                } else reading = true
+                } else {
+                    reading = true
+                    emptyHeader = line.substringAfter(":", "?").isBlank()
+                }
             } else if (reading) {
                 when {
                     line.isEmpty() -> continue
-                    " = " in line -> fields[line.substringBefore(" = ")] = line.substringAfter(" = ")
+                    " = " in raw -> fields[raw.substringBefore(" = ").trim()] = raw.substringAfter(" = ").trim()
+                    line.startsWith("mNoSimConfig") || line.startsWith("mNumPhones=") ||
+                        line.startsWith("mPersistentOverrideConfigs") -> finish(boundary = true)
                     else -> finish()
                 }
             }
@@ -84,4 +96,11 @@ internal data class SystemNames(
 
     fun cleared(previous: String) = carrier != null && display != null && spn != null &&
         previous !in listOf(carrier, display, spn, brand)
+}
+
+/** An empty user label is normally replaced with the default SPN or a slot name. */
+internal fun labelWasReset(before: String?, current: String?, carrier: String?, spn: String?): Boolean {
+    if (current == null) return false
+    return current.isBlank() || current == carrier || current == spn ||
+        (!before.isNullOrBlank() && current != before)
 }

@@ -286,11 +286,11 @@
 
   <div class="dl-card">
     <div class="dl-meta">
-      <span class="version-tag">v2.2.0</span>
+      <span class="version-tag">v2.2.1</span>
       <span class="dl-date"><span data-i18n="dl_date">Updated</span> 2026-12-28</span>
-      <span class="dl-name">krfr-v2.2.0-release.apk</span>
+      <span class="dl-name">krfr-v2.2.1-release.apk</span>
     </div>
-    <a class="dl-btn" href="krfr-v2.2.0-release.apk" download>
+    <a class="dl-btn" href="krfr-v2.2.1-release.apk" download>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5"/>
         <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
@@ -305,10 +305,10 @@
   </div>
 
   <div class="build-preview">
-    <img src="krfr-220-config.png" width="824" style="height:auto" alt="krfr 2.2.0 · SIM">
-    <img src="krfr-220-toolbox.png" width="824" style="height:auto" alt="krfr 2.2.0 · TikTok">
+    <img src="krfr-221-config.png" width="824" style="height:auto" alt="krfr 2.2.1 · SIM">
+    <img src="krfr-221-tour.png" width="824" style="height:auto" alt="krfr 2.2.1 · Tour">
   </div>
-  <p class="build-caption" data-i18n="build_caption">2.2.0 · Configuration and TikTok toolbox. Layout previews with sample data.</p>
+  <p class="build-caption" data-i18n="build_caption">2.2.1 · Configuration and guided tour with sample data.</p>
   <details class="previous"><summary data-i18n="previous">Earlier screenshots and demo</summary>
   <section class="demo-card" id="demo">
     <div class="demo-head">
@@ -360,7 +360,15 @@
     <p class="cl-empty" id="clEmpty" hidden data-i18n="cl_no_result">No matching entries.</p>
     <div class="cl-list">
       <details class="cl-item" open>
-        <summary class="cl-head"><span class="ver">v2.2.0<em>2026-12-28</em><span class="new-badge" data-i18n="badge_new">Latest</span></span><span class="cl-caret" aria-hidden="true"></span></summary>
+        <summary class="cl-head"><span class="ver">v2.2.1<em>2026-12-28</em><span class="new-badge" data-i18n="badge_new">Latest</span></span><span class="cl-caret" aria-hidden="true"></span></summary>
+        <ul>
+          <li data-i18n="c221a">Removed duplicate tab icons, bright highlights and extra backgrounds under the floating Save and Reset buttons.</li>
+          <li data-i18n="c221b">Reset checks the selected SIM again. A pending name or configuration check now has its own message. Replay the new first-run tour in Settings.</li>
+          <li data-i18n="c221c">Coverage compares configured fields with Android readback. Below 80, the official app can retry a saved non-CN region once in the foreground. Reset stops retries. The SIM identity stays unchanged.</li>
+        </ul>
+      </details>
+      <details class="cl-item">
+        <summary class="cl-head"><span class="ver">v2.2.0<em>2026-12-28</em></span><span class="cl-caret" aria-hidden="true"></span></summary>
         <ul>
           <li data-i18n="c220a">Refreshed configuration, SIM status, presets, appearance and settings. Filter presets by region.</li>
           <li data-i18n="c220b">The official build adds a TikTok toolbox at the top left of Configuration. Check network sign-in, DNS, HTTPS and website responses on demand.</li>
@@ -498,7 +506,10 @@ var I18N = {
     "cl_search": "Search versions or keywords…",
     "cl_no_result": "No matching entries.",
     "badge_new": "Latest",
-    "build_caption": "2.2.0 · Configuration and TikTok toolbox. Layout previews with sample data.",
+    "build_caption": "2.2.1 · Configuration and guided tour with sample data.",
+    "c221a": "Removed duplicate tab icons, bright highlights and extra backgrounds under the floating Save and Reset buttons.",
+    "c221b": "Reset checks the selected SIM again. A pending name or configuration check now has its own message. Replay the new first-run tour in Settings.",
+    "c221c": "Coverage compares configured fields with Android readback. Below 80, the official app can retry a saved non-CN region once in the foreground. Reset stops retries. The SIM identity stays unchanged.",
     "previous": "Earlier screenshots and demo",
     "c220a": "Refreshed configuration, SIM status, presets, appearance and settings. Filter presets by region.",
     "c220b": "The official build adds a TikTok toolbox at the top left of Configuration. Check network sign-in, DNS, HTTPS and website responses on demand.",
@@ -576,7 +587,10 @@ var I18N = {
     "cl_search": "搜索版本号或关键词…",
     "cl_no_result": "没有匹配的更新记录。",
     "badge_new": "最新",
-    "build_caption": "2.2.0 · 配置页与 TikTok 工具箱，界面预览使用示例数据。",
+    "build_caption": "2.2.1 · 配置页与首次引导，使用示例数据。",
+    "c221a": "去掉 Tab 图标重影和额外高光，还原与保存按钮改为独立悬浮胶囊。",
+    "c221b": "还原后重新核对当前卡，区分已清除、待确认和失败。新增首次操作动画，可在设置中重播。",
+    "c221c": "覆盖指数按已配置字段的系统回读计算。官方版保存非 CN 地区后，低于 80 分时可在前台自动补写一次，还原即停止。真实 SIM 身份不变。",
     "previous": "查看旧版截图与演示",
     "c220a": "重做配置、状态、快捷、个性和设置页面，快捷方案可按地区筛选。",
     "c220b": "官方版配置页左上角新增 TikTok 工具箱，手动检查网络登录、DNS、HTTPS 和网页响应。",
@@ -654,7 +668,10 @@ var I18N = {
     "cl_search": "搜尋版本號或關鍵字…",
     "cl_no_result": "沒有符合的更新記錄。",
     "badge_new": "最新",
-    "build_caption": "2.2.0 · 設定頁與 TikTok 工具箱，介面預覽使用範例資料。",
+    "build_caption": "2.2.1 · 設定頁與首次引導，使用範例資料。",
+    "c221a": "移除分頁圖示重影和多餘高光，還原與儲存按鈕改為獨立懸浮膠囊。",
+    "c221b": "還原後重新核對目前的 SIM 卡，區分已清除、待確認及失敗。新增首次操作動畫，可在設定中重播。",
+    "c221c": "覆蓋指數按已設定欄位的系統讀取結果計算。官方版儲存非 CN 地區後，低於 80 分時可在前景自動補寫一次，還原即停止。實際 SIM 身分不變。",
     "previous": "查看舊版截圖與示範",
     "c220a": "重做設定、狀態、快捷、個人化和偏好頁面，快捷方案可依地區篩選。",
     "c220b": "官方版設定頁左上角新增 TikTok 工具箱，手動檢查網路登入、DNS、HTTPS 和網頁回應。",

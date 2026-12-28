@@ -96,9 +96,19 @@ object CarrierConfigManager {
             if (config.isNotEmpty()) {
                 LogStore.i(LogTexts.t("sim_override_state", slot, subId, configSource, config))
             }
-            val names = config["运营商名称"]?.let { readNames(context, subId) }
+            val target = savedTarget(saved, subId)
+            // 2.2.0 could leave an obsolete saved target after a successful reset.
+            // Only adopt an older target when the explicit override still matches it.
+            val previousInstall = !saved.contains("repair_$subId")
+            val eligibleTarget = if (previousInstall && target != config) emptyMap() else target
+            val names = (config["运营商名称"] ?: target["运营商名称"])?.let {
+                runCatching { readNames(context, subId) }.getOrNull()
+            }
+            val iso = runCatching { context.getSystemService(TelephonyManager::class.java)
+                ?.createForSubscriptionId(subId)?.simCountryIso?.ifBlank { null } }.getOrNull()
             simCards.add(SimCardInfo(slot, subId, carrierName, config,
-                names?.carrier, names?.display, names?.spn))
+                names?.carrier, names?.display, names?.spn, iso, eligibleTarget,
+                configSource == "dumpsys", saved.getBoolean("repair_$subId", true)))
         }
 
         LogStore.i(LogTexts.t("sim_read_done", System.currentTimeMillis() - startedAt, simCards.size))
@@ -137,7 +147,7 @@ object CarrierConfigManager {
      * （resetCarrierConfig 内部已含覆盖清除 + SPN 同步 + 生效确认），
      * 不再叠加第二/第三段重复的阻塞同步，避免还原卡几十秒。
      */
-    fun restoreAllToUnset(context: Context) {
+    fun restoreAllToUnset(context: Context): CarrierConfigOperationResult {
         if (!ShizukuHelper.hasPermission()) {
             throw IllegalStateException("Shizuku 未启动或未授权")
         }
@@ -146,21 +156,23 @@ object CarrierConfigManager {
         val slots = getIsubSnapshotByDumpsys(context)?.slotToSubId.orEmpty()
         val active = (0..1).mapNotNull { slots[it] ?: getSubIdForSlotViaApi(context, it) }.distinct()
         check(active.isNotEmpty()) { LanguageManager.applyLocale(context).getString(R.string.no_sim) }
+        val warnings = linkedSetOf<String>()
         var failures = 0
         for (subId in active) {
             runCatching {
                 val result = resetCarrierConfig(context, subId)
-                check(result.warnings.isEmpty()) { result.warnings.joinToString() }
+                warnings += result.warnings
             }.onFailure {
                 failures++
                 LogStore.e(LogTexts.t("reset_failed", it.message.orEmpty()))
             }
         }
         invalidateReadCaches()
-        LogStore.i(LogTexts.t("reset_all_done", System.currentTimeMillis() - startedAt, active.size))
         if (failures > 0) {
             throw IllegalStateException("有 $failures 张卡还原失败，请查看运行日志")
         }
+        if (warnings.isEmpty()) LogStore.i(LogTexts.t("reset_all_done", System.currentTimeMillis() - startedAt, active.size))
+        return CarrierConfigOperationResult(warnings.toList())
     }
 
     private fun slotIndexForSubId(context: Context, subId: Int): Int? {
@@ -174,15 +186,43 @@ object CarrierConfigManager {
             ?.key
     }
 
+    private fun savedTarget(prefs: android.content.SharedPreferences, id: Int): Map<String, String> {
+        if (!prefs.getBoolean("sub_${id}_set", false)) return emptyMap()
+        return CarrierReadback.normalize(mapOf(
+            "国家码" to prefs.getString("sub_${id}_cc", "").orEmpty(),
+            "运营商名称" to prefs.getString("sub_${id}_name", "").orEmpty()))
+    }
+
+    // Invoked only by the foreground configuration / presets pages after the modem settles.
+    // Serialise with explicit writes and re-check the live subscription and target under the lock.
+    @Synchronized
+    internal fun repairIfNeeded(context: Context, candidate: SimCardInfo): Boolean {
+        if (!Coverage.eligible(candidate) || !ShizukuHelper.hasPermission()) return false
+        val id = candidate.subId
+        val prefs = context.getSharedPreferences(PREFS_SESSION, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("repair_$id", true) || savedTarget(prefs, id) != candidate.savedTarget) return false
+        val live = getSimCards(context, forceRefresh = true).singleOrNull {
+            it.subId == id && it.slot == candidate.slot && it.savedTarget == candidate.savedTarget
+        } ?: return false
+        if (!Coverage.eligible(live) || OperationState.wasCancelled()) return false
+        if (!prefs.edit().putBoolean("repair_$id", false).commit()) return false
+        val goal = live.savedTarget
+        LogStore.i("SIM ${live.slot} · ${Coverage.score(live)}/100 · retry")
+        setCarrierConfig(context, id, goal["国家码"], goal["运营商名称"], retry = true)
+        return true
+    }
+
     private fun rememberSavedOverride(
         context: Context,
         subId: Int,
         countryCode: String?,
-        carrierName: String?
+        carrierName: String?,
+        retry: Boolean
     ) {
         val slot = slotIndexForSubId(context, subId)
         val edit = context.getSharedPreferences(PREFS_SESSION, Context.MODE_PRIVATE).edit()
             .putBoolean("sub_${subId}_set", true)
+            .putBoolean("repair_$subId", !retry)
             .putInt("applied_$subId", Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1))
             .putString("sub_${subId}_cc", countryCode.orEmpty())
             .putString("sub_${subId}_name", carrierName.orEmpty())
@@ -193,6 +233,7 @@ object CarrierConfigManager {
     private fun clearSavedOverride(context: Context, subId: Int) {
         val slot = slotIndexForSubId(context, subId)
         val edit = context.getSharedPreferences(PREFS_SESSION, Context.MODE_PRIVATE).edit()
+            .putBoolean("repair_$subId", false)
             .remove("sub_${subId}_set").remove("sub_${subId}_cc").remove("sub_${subId}_name")
         if (slot != null) edit.remove("slot_${slot}_set")
         edit.apply()
@@ -222,6 +263,11 @@ object CarrierConfigManager {
                     "slot_$slot"
                 }
                 else -> continue
+            }
+            if (prefix.startsWith("sub_") && !prefs.contains("repair_$subId") &&
+                !CarrierReadback.matches(getCurrentConfigsByDumpsys()[slot], savedTarget(prefs, subId))) {
+                LogStore.w("SIM ${slot + 1}: " + LanguageManager.applyLocale(context).getString(R.string.legacy_resave))
+                continue
             }
             val cc = prefs.getString("${prefix}_cc", null)?.takeIf { it.isNotBlank() }
             val name = prefs.getString("${prefix}_name", null)?.takeIf { it.isNotBlank() }
@@ -320,7 +366,8 @@ object CarrierConfigManager {
         context: Context,
         subId: Int,
         countryCode: String?,
-        carrierName: String? = null
+        carrierName: String? = null,
+        retry: Boolean = false
     ): CarrierConfigOperationResult {
         ensureShizukuReady()
         invalidateReadCaches()
@@ -355,7 +402,7 @@ object CarrierConfigManager {
         }
 
         overrideCarrierConfig(context, subId, bundle)
-        rememberSavedOverride(context, subId, countryCode, carrierName)
+        rememberSavedOverride(context, subId, countryCode, carrierName, retry)
         invalidateReadCaches()
         LogStore.i(LogTexts.t("config_saved", subId, countryCode.orEmpty(), carrierName.orEmpty()))
         return verifyNames(context, subId, carrierName?.takeIf { it.isNotBlank() }, previous, before)
@@ -367,17 +414,41 @@ object CarrierConfigManager {
         ensureShizukuReady()
         invalidateReadCaches()
         val previous = previousName(context, subId)
-        overrideCarrierConfig(context, subId, null)
+        // The user's reset cancels saved intent even if the modem cannot be read back.
         clearSavedOverride(context, subId)
+        val slot = getPhoneIdForSubId(context, subId)
+        try {
+            overrideCarrierConfig(context, subId, null)
+        } catch (error: Exception) {
+            if (error is InterruptedException || OperationState.wasCancelled()) throw error
+            invalidateReadCaches()
+            if (slot == null || getPhoneIdForSubId(context, subId) != slot) throw error
+            val actual = getCurrentConfigsByDumpsys(forceRefresh = true)[slot]
+            if (actual == null && error is ResetPending) {
+                LogStore.w("SIM $subId: reset pending")
+                return CarrierConfigOperationResult(listOf(LanguageManager.applyLocale(context)
+                    .getString(R.string.reset_pending)))
+            }
+            if (actual == null || actual.isNotEmpty()) throw error
+            LogStore.w("SIM $subId: reset confirmed after ${error.javaClass.simpleName}")
+            runCatching { SubscriptionHiddenApi.syncAfterRestore(context, subId) }
+        }
         invalidateReadCaches()
         LogStore.i(LogTexts.t("config_reset", subId, System.currentTimeMillis() - startedAt))
-        return verifyNames(context, subId, null, previous, null)
+        return try {
+            verifyNames(context, subId, null, previous, null)
+        } catch (e: Exception) {
+            LogStore.w("SIM $subId: ${e.message}")
+            CarrierConfigOperationResult(listOf(LanguageManager.applyLocale(context).getString(R.string.reset_unverified)))
+        }
     }
+
+    private class ResetPending : IllegalStateException("Reset readback pending")
 
     private fun overrideCarrierConfig(context: Context, subId: Int, bundle: PersistableBundle?) {
         val failure = LanguageManager.applyLocale(context).getString(R.string.readback_failed)
         val phoneId = getPhoneIdForSubId(context, subId) ?: error(failure)
-        var timeout = if (bundle == null) 2_000L else 3_000L
+        var timeout = if (bundle == null) 4_000L else 3_000L
         try {
             TelephonyHiddenApi.overrideConfig(subId, bundle, persistent = false)
         } catch (error: Throwable) {
@@ -396,6 +467,7 @@ object CarrierConfigManager {
         syncSubscriptionAfterOverride(context, subId, bundle)
         if (!waitUntilConfigMatches(context, subId, bundle, timeout)) {
             LogStore.w(LogTexts.t("confirm_timeout", subId, bundle != null))
+            if (bundle == null) throw ResetPending()
             error(failure)
         }
         invalidateReadCaches()

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -30,19 +28,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -51,18 +48,13 @@ import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
 import com.github.krfr.ui.glass.DampedDragAnimation
-import com.github.krfr.ui.glass.InteractiveHighlight
 import com.github.krfr.ui.theme.clickableNoIndication
 import com.github.krfr.ui.theme.isDarkSurface
 import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -70,32 +62,20 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
 
-/** 按压时底部栏内容的放大倍率（官方用 1 → 1.2），只作用于图标，避免长语言文案被裁切 */
-internal val LocalLiquidTabScale = staticCompositionLocalOf<() -> Float> { { 1f } }
-
-/**
- * 液态玻璃底部栏 —— 照 AndroidLiquidGlass 1.0.1 官方 LiquidBottomTabs 结构实现：
- *
- * 1. 容器 Row：vibrancy + blur(8dp) + lens(24,24)，按压时整条栏轻微横向拉伸；
- * 2. tab 图标层再用 rememberLayerBackdrop 录一份（alpha 0，肉眼不可见），
- *    只用主题色 tint，作为胶囊透镜的取样源；
- * 3. 选中胶囊只折射图标层，页面采样交给外层玻璃，
- *    避免滚动时把文字透印到选中的标签上；
- * 4. 所有交互变换写在 drawBackdrop 的 layerBlock 里，保证折射坐标不错位。
- */
+/** The glass samples the page only. One icon/text tree stays above the moving selection. */
 @Composable
 fun LiquidBottomBar(
     selected: MainTab,
     onSelect: (MainTab) -> Unit,
-    backdrop: Backdrop,
+    backdrop: Backdrop?,
     modifier: Modifier = Modifier
 ) {
     val dark = isDarkSurface()
     val capsule = RoundedCornerShape(32.dp)
     val containerColor = if (dark) {
-        Color(0xFF141B26).copy(alpha = 0.72f)
+        Color(0xFF141B26).copy(alpha = 0.55f)
     } else {
-        Color.White.copy(alpha = 0.69f)
+        Color.White.copy(alpha = 0.52f)
     }
     val accent = if (dark) {
         lerp(MaterialTheme.colorScheme.primary, Color.White, 0.42f)
@@ -103,7 +83,7 @@ fun LiquidBottomBar(
         MaterialTheme.colorScheme.primary
     }
     val tabs = MainTab.entries
-    val tabsBackdrop = rememberLayerBackdrop()
+
 
     BoxWithConstraints(
         modifier
@@ -176,180 +156,57 @@ fun LiquidBottomBar(
                 }
         }
 
-        val tabScale = {
-            lerp(1f, 1.08f, dampedDragAnimation.pressProgress)
-        }
-        val interactiveHighlight = remember(animationScope, tabWidth, isLtr) {
-            InteractiveHighlight(
-                animationScope = animationScope,
-                position = { size, _ ->
-                    Offset(
-                        if (isLtr) (dampedDragAnimation.value + 0.5f) * tabWidth + panelOffset
-                        else size.width - (dampedDragAnimation.value + 0.5f) * tabWidth + panelOffset,
-                        size.height / 2f
-                    )
-                }
+        // Do not record the glyphs into the lens: recording them twice ghosts during motion.
+        val glass = if (backdrop == null || !androidx.compose.ui.platform.LocalView.current.isHardwareAccelerated) {
+            Modifier.clip(capsule).background(containerColor)
+        } else {
+            Modifier.drawBackdrop(
+                backdrop = backdrop,
+                shape = { capsule },
+                effects = {
+                    vibrancy()
+                    blur(8.dp.toPx())
+                    try { lens(20.dp.toPx(), 28.dp.toPx()) } catch (_: IllegalArgumentException) { /* blur only */ }
+                },
+                highlight = null,
+                shadow = { Shadow(radius = 12.dp, alpha = if (dark) 0.25f else 0.12f) },
+                innerShadow = null,
+                onDrawSurface = { drawRect(containerColor) }
             )
         }
-
-        // ---------- 第 1 层：容器玻璃 ----------
-        Row(
-            Modifier
-                .graphicsLayer { translationX = panelOffset }
-                .drawBackdrop(
-                    backdrop = backdrop,
-                    shape = { capsule },
-                    effects = {
-                        vibrancy()
-                        blur(8.dp.toPx())
-                        lens(20.dp.toPx(), 28.dp.toPx())
-                    },
-                    layerBlock = {
-                        val progress = dampedDragAnimation.pressProgress
-                        val scale = lerp(1f, 1f + 16.dp.toPx() / size.width, progress)
-                        scaleX = scale
-                        scaleY = scale
-                    },
-                    highlight = { Highlight.Default },
-                    shadow = { Shadow(radius = 9.dp, alpha = if (dark) 0.26f else 0.13f) },
-                    innerShadow = null,
-                    onDrawSurface = { drawRect(containerColor) }
-                )
-                .then(interactiveHighlight.modifier)
-                .height(64.dp)
-                .fillMaxWidth()
-                .padding(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            content = {
-                CompositionLocalProvider(LocalLiquidTabScale provides tabScale) {
-                    TabRowContent(selected, onSelect, dark, accent)
+        Box(Modifier.fillMaxWidth().height(64.dp).graphicsLayer { translationX = panelOffset }.then(glass))
+        val indicator = Modifier.padding(start = 4.dp)
+            .width(with(density) { tabWidth.toDp() }).height(56.dp)
+            .graphicsLayer {
+                translationX = (if (isLtr) 1f else -1f) * dampedDragAnimation.value * tabWidth + panelOffset
+            }
+        Box(indicator.graphicsLayer {
+            scaleX = dampedDragAnimation.scaleX
+            scaleY = dampedDragAnimation.scaleY
+        }.background(if (dark) Color.White.copy(.105f) else Color.Black.copy(.055f), capsule))
+        Row(Modifier.fillMaxWidth().height(64.dp).graphicsLayer { translationX = panelOffset }.padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            tabs.forEach { tab ->
+                val active = selected == tab
+                val color = if (active) accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .72f)
+                Column(Modifier.weight(1f).fillMaxHeight()
+                    .semantics { this.selected = active }
+                    .clickableNoIndication { onSelect(tab) },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Icon(if (active) tab.selectedIcon else tab.unselectedIcon, null,
+                        tint = color, modifier = Modifier.size(20.dp).graphicsLayer {
+                            val scale = if (active) 1f + .12f * dampedDragAnimation.pressProgress else 1f
+                            scaleX = scale
+                            scaleY = scale
+                        })
+                    Text(stringResource(tab.labelRes), style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 10.sp, letterSpacing = 0.sp,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+                    ), color = color, maxLines = 1)
                 }
             }
-        )
-
-        // ---------- 第 2 层：不可见的 tab 图标层（录制源，仅用于折射） ----------
-        CompositionLocalProvider(LocalLiquidTabScale provides tabScale) {
-            Row(
-                Modifier
-                    .clearAndSetSemantics {}
-                    .alpha(0f)
-                    .layerBackdrop(tabsBackdrop)
-                    .graphicsLayer { translationX = panelOffset }
-                    // Record icons only. The outer bar already blurs and refracts the page.
-                    .height(56.dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp)
-                    .graphicsLayer(colorFilter = ColorFilter.tint(accent)),
-                verticalAlignment = Alignment.CenterVertically,
-                content = { TabRowContent(selected, onSelect, dark, accent, recording = true) }
-            )
         }
-
-        // ---------- 第 3 层：选中胶囊（合成 backdrop + 透镜折射 + 速度形变） ----------
-        Box(
-            Modifier
-                .padding(start = 4.dp)
-                .graphicsLayer {
-                    translationX =
-                        if (isLtr) {
-                            dampedDragAnimation.value * tabWidth + panelOffset
-                        } else {
-                            val w = constraints.maxWidth.toFloat()
-                            (w - (dampedDragAnimation.value + 1f) * tabWidth)
-                                .coerceAtLeast(0f) + panelOffset
-                        }
-                }
-                .then(interactiveHighlight.gestureModifier)
-                .then(dampedDragAnimation.modifier)
-                .drawBackdrop(
-                    backdrop = tabsBackdrop,
-                    shape = { capsule },
-                    effects = {
-                        val progress = dampedDragAnimation.pressProgress
-                        lens(
-                            4.dp.toPx() + 8.dp.toPx() * progress,
-                            6.dp.toPx() + 12.dp.toPx() * progress,
-                            chromaticAberration = false
-                        )
-                    },
-                    highlight = {
-                        Highlight.Default.copy(alpha = 0.35f + 0.65f * dampedDragAnimation.pressProgress)
-                    },
-                    shadow = null,
-                    innerShadow = null,
-                    layerBlock = {
-                        scaleX = dampedDragAnimation.scaleX
-                        scaleY = dampedDragAnimation.scaleY
-                        val velocity = dampedDragAnimation.velocity / 10f
-                        scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
-                        scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
-                    },
-                    onDrawSurface = {
-                        val progress = dampedDragAnimation.pressProgress
-                        drawRect(
-                            if (dark) Color.White.copy(0.10f) else Color.Black.copy(0.055f),
-                            alpha = 1f - progress
-                        )
-                        drawRect(Color.White.copy(alpha = 0.05f * progress))
-                    }
-                )
-                .height(56.dp)
-                .width(with(density) { tabWidth.toDp() })
-        )
+        // Only the already-selected cell owns the drag gesture. Other tabs stay clickable.
+        Box(indicator.then(dampedDragAnimation.modifier))
     }
-}
-
-@Composable
-private fun RowScope.TabRowContent(
-    selected: MainTab,
-    onSelect: (MainTab) -> Unit,
-    dark: Boolean,
-    accent: Color,
-    recording: Boolean = false
-) {
-    val scale = LocalLiquidTabScale.current
-    MainTab.entries.forEach { tab ->
-        val isSelected = tab == selected
-        val contentColor = if (isSelected) accent else MaterialTheme.colorScheme.onSurfaceVariant
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .then(
-                    if (recording) Modifier
-                    else Modifier.clickableNoIndication { onSelect(tab) }
-                ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
-                contentDescription = stringResource(tab.labelRes),
-                tint = if (recording) accent else contentColor,
-                modifier = Modifier
-                    .size(22.dp)
-                    .graphicsLayer {
-                        val s = scale()
-                        scaleX = s
-                        scaleY = s
-                    }
-            )
-            Text(
-                text = stringResource(tab.labelRes),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 11.sp,
-                    letterSpacing = 0.sp,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
-                ),
-                color = if (recording) accent else contentColor,
-                maxLines = 1
-            )
-        }
-    }
-}
-
-/** 占位（历史兼容，无实际使用） */
-@Composable
-internal fun BottomBarSpacer(height: Int = 84) {
-    Box(Modifier.fillMaxHeight().height(height.dp))
 }

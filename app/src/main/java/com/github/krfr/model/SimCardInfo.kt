@@ -7,5 +7,9 @@ data class SimCardInfo(
     val currentConfig: Map<String, String> = emptyMap(),
     val systemCarrier: String? = null,
     val systemDisplay: String? = null,
-    val systemSpn: String? = null
+    val systemSpn: String? = null,
+    val systemIso: String? = null,
+    val savedTarget: Map<String, String> = emptyMap(),
+    val confirmedTable: Boolean = false,
+    val repairPending: Boolean = false
 ) 

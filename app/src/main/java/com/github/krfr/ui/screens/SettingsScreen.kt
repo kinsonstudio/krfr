@@ -65,10 +65,20 @@ import com.github.krfr.ui.glass.GlassSurface
 fun SettingsScreen(
     onShowAbout: () -> Unit
 ) {
+    var tour by remember { mutableStateOf(false) }
+    if (tour) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { tour = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+            androidx.compose.runtime.CompositionLocalProvider(com.github.krfr.ui.glass.LocalGlassBackdrop provides null) {
+                FirstRunTour { tour = false }
+            }
+        }
+    }
     val context = LocalContext.current
     val appContext = remember(context) { context.applicationContext }
     val coroutineScope = rememberCoroutineScope()
     var statusMessage by remember { mutableStateOf<String?>(null) }
+    var pending by remember { mutableStateOf(false) }
     var statusIsError by remember { mutableStateOf(false) }
     var isBusy by remember { mutableStateOf(false) }
     var isCheckingUpdate by remember { mutableStateOf(false) }
@@ -96,6 +106,7 @@ fun SettingsScreen(
                     } ?: error(context.getString(R.string.cannot_write_backup))
                 }
             }.onSuccess {
+                pending = false
                 statusIsError = false
                 statusMessage = context.getString(R.string.backup_exported)
             }.onFailure {
@@ -123,10 +134,11 @@ fun SettingsScreen(
                     OperationState.markRunning()
                     BackupManager.applyBackup(appContext, slots)
                 }
-            }.onSuccess { count ->
+            }.onSuccess { (count, warnings) ->
+                pending = warnings.isNotEmpty()
                 statusIsError = false
-                statusMessage = context.getString(R.string.restore_done, count)
-                LogStore.i(LogTexts.t("backup_restored", count))
+                statusMessage = if (pending) warnings.joinToString(" · ") else context.getString(R.string.restore_done, count)
+                if (pending) LogStore.w(warnings.joinToString()) else LogStore.i(LogTexts.t("backup_restored", count))
             }.onFailure {
                 statusIsError = true
                 statusMessage = if (OperationState.wasCancelled()) {
@@ -229,6 +241,7 @@ fun SettingsScreen(
                             .fillMaxWidth()
                             .clickableNoIndication {
                                 val cancelled = OperationState.cancelAll()
+                                pending = false
                                 statusIsError = cancelled
                                 statusMessage = if (cancelled) {
                                     context.getString(R.string.forced_stopped)
@@ -261,6 +274,9 @@ fun SettingsScreen(
                 }
             }
 
+            TextButton(onClick = { tour = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Text(stringResource(R.string.tour_replay))
+            }
             SectionLabel(stringResource(R.string.sec_about))
             GlassSurface(
                 modifier = Modifier.fillMaxWidth(),
@@ -347,6 +363,7 @@ fun SettingsScreen(
         SoftStatusBanner(
             message = statusMessage,
             isError = statusIsError,
+            pending = pending,
             onDismiss = { statusMessage = null },
             modifier = Modifier
                 .align(Alignment.BottomCenter)

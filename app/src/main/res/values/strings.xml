@@ -262,4 +262,21 @@
     <string name="tt_help">TikTok troubleshooting guide</string>
     <string name="tt_changed">Network changed. Check again.</string>
     <string name="tt_sim_read_error">SIM information unavailable. Check Shizuku and device compatibility.</string>
+    <string name="reset_pending">Reset sent. Refresh to check the result.</string>
+    <string name="coverage_index">Coverage</string>
+    <string name="auto_repair">SIM %1$d · Checking coverage…</string>
+    <string name="repair_readback">Retried once. Refreshing system values…</string>
+    <string name="repair_incomplete">Could not verify the retry. Check the log.</string>
+    <string name="tour_skip">Skip</string>
+    <string name="tour_next">Next</string>
+    <string name="tour_start">Get started</string>
+    <string name="tour_replay">Quick tour</string>
+    <string name="tour_one">Choose a SIM</string>
+    <string name="tour_two">Choose a region and carrier</string>
+    <string name="tour_three">Check the result</string>
+    <string name="tour_detail_one">Tap the SIM selector to switch cards. Each card keeps its own draft. This demo changes nothing.</string>
+    <string name="tour_detail_two">Select a preset or enter a custom name. Tap Save to apply it to that SIM.</string>
+    <string name="tour_detail_three">Coverage compares the saved region and names with system readings. Below 80, krfr retries a saved non-CN region once. Reset stops retries. Your SIM identity stays the same.</string>
+    <string name="tour_oss">Coverage compares the configured region and carrier with system readings. Reset clears the override. Your SIM identity stays the same.</string>
+    <string name="tour_demo">Interactive preview</string>
 </resources>

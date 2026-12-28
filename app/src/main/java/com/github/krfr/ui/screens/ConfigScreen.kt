@@ -27,8 +27,6 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.ui.graphics.graphicsLayer
 import com.github.krfr.ui.theme.LocalUiStyle
 import com.github.krfr.ui.theme.UiStyle
-import top.yukonga.miuix.kmp.basic.TextButton as MiuiButton
-import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuiButtons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,6 +52,7 @@ import com.github.krfr.data.descFor
 import com.github.krfr.data.nameFor
 import com.github.krfr.data.PresetCarriers
 import com.github.krfr.manager.CarrierConfigManager
+import com.github.krfr.manager.Coverage
 import com.github.krfr.manager.LogStore
 import com.github.krfr.manager.LogTexts
 import com.github.krfr.manager.OperationState
@@ -74,7 +73,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.github.krfr.ui.glass.GlassSurface
-import com.github.krfr.ui.glass.glassButton
 import com.github.krfr.ui.theme.uiBottomInset
 import com.github.krfr.ui.theme.isDarkSurface
 
@@ -118,6 +116,7 @@ fun ConfigScreen(
     var refreshTrigger by remember { mutableStateOf(0) }
     var committedId by remember { mutableStateOf<Int?>(null) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+    var pending by remember { mutableStateOf(false) }
     var statusIsError by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     val edits = rememberSaveable(saver = editSaver) { mutableStateMapOf<Int, SlotFormDraft>() }
@@ -163,7 +162,13 @@ fun ConfigScreen(
         refreshTrigger += 1
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    var repairing by remember { mutableStateOf(false) }
+    AutoRepairEffect(simCards, isApplyingConfig || isLoadingSimCards, edits.keys.toSet(),
+        onRefresh = ::refreshSimCards, onBusy = { repairing = it }, onStatus = { msg, error -> pending = true; statusMessage = msg; statusIsError = error })
+
+    Box(modifier = Modifier.fillMaxSize().then(
+        if (LocalUiStyle.current == UiStyle.LIQUID_GLASS) Modifier.navigationBarsPadding() else Modifier
+    )) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -189,7 +194,7 @@ fun ConfigScreen(
                 SectionLabel(stringResource(R.string.sec_target_sim), Modifier.weight(1f))
                 if (simCards.size > 1) {
                     ResetAllButton(
-                        enabled = !isApplyingConfig,
+                        enabled = !isApplyingConfig && !repairing,
                         isApplying = isApplyingConfig && activeAction == "resetAll",
                         onResetAll = {
                             if (!isApplyingConfig && OperationState.begin()) {
@@ -197,13 +202,13 @@ fun ConfigScreen(
                                     isApplyingConfig = true
                                     activeAction = "resetAll"
                                     try {
-                                        withContext(Dispatchers.IO) {
+                                        val result = withContext(Dispatchers.IO) {
                                             OperationState.markRunning()
                                             CarrierConfigManager.restoreAllToUnset(appContext)
                                         }
+                                        pending = result.warnings.isNotEmpty()
                                         statusIsError = false
-                                        statusMessage = context.getString(R.string.reset_all_done)
-                                        delay(1500)
+                                        statusMessage = buildOperationMessage(context.getString(R.string.reset_all_done), result.warnings)
                                         refreshSimCards()
                                         edits.clear()
                                     } catch (e: Exception) {
@@ -291,6 +296,7 @@ fun ConfigScreen(
         SoftStatusBanner(
             message = statusMessage,
             isError = statusIsError,
+            pending = pending,
             onDismiss = { statusMessage = null },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -311,7 +317,7 @@ fun ConfigScreen(
             customCountryCode = customCountryCode,
             selectedCarrier = selectedCarrier,
             customCarrierName = customCarrierName,
-            isApplyingConfig = isApplyingConfig,
+            isApplyingConfig = isApplyingConfig || repairing,
             activeAction = activeAction,
             onReset = { simCard ->
                 if (!isApplyingConfig && OperationState.begin()) {
@@ -323,7 +329,8 @@ fun ConfigScreen(
                                 OperationState.markRunning()
                                 CarrierConfigManager.resetCarrierConfig(appContext, simCard.subId)
                             }
-                            statusIsError = result.warnings.isNotEmpty()
+                            pending = result.warnings.isNotEmpty()
+                            statusIsError = false
                             statusMessage = buildOperationMessage(context.getString(R.string.config_reset), result.warnings)
                             committedId = simCard.subId
                             refreshSimCards()
@@ -367,6 +374,7 @@ fun ConfigScreen(
                                     carrierName
                                 )
                             }
+                            pending = false
                             statusIsError = result.warnings.isNotEmpty()
                             statusMessage = buildOperationMessage(context.getString(R.string.config_saved), result.warnings)
                             committedId = simCard.subId
@@ -498,6 +506,9 @@ private fun SimConfigSummary(simCard: SimCardInfo) {
     val ink = LocalContentColor.current
     val override = simCard.currentConfig
     val name = override["运营商名称"]
+    val index = Coverage.score(simCard)
+    val progress = remember(simCard.subId) { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(index) { progress.animateTo(index / 100f, tween(480)) }
     val uncertain = name != null && listOf(simCard.systemCarrier, simCard.systemDisplay, simCard.systemSpn).any { it != name }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(name ?: simCard.carrierName, color = ink, modifier = Modifier.weight(1f),
@@ -519,6 +530,19 @@ private fun SimConfigSummary(simCard: SimCardInfo) {
         })
         Text(listOfNotNull(state, override["国家码"]?.uppercase()).joinToString("  ·  "),
             style = MaterialTheme.typography.labelMedium, color = ink.copy(.94f))
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        Text(stringResource(R.string.coverage_index), style = MaterialTheme.typography.labelMedium, color = ink)
+        Canvas(Modifier.weight(1f).height(5.dp)) {
+            val r = size.height / 2
+            val start = androidx.compose.ui.geometry.Offset(r, r)
+            val span = (size.width - size.height).coerceAtLeast(0f)
+            drawLine(ink.copy(.18f), start, start.copy(x = r + span), size.height, StrokeCap.Round)
+            if (progress.value > 0) drawLine(if (ink == Color.White) Color(0xFF86E7D2) else ink,
+                start, start.copy(x = r + span * progress.value), size.height, StrokeCap.Round)
+        }
+        Text("$index / 100", color = ink, style = MaterialTheme.typography.labelLarge)
     }
     if (name != null) {
         Spacer(Modifier.height(6.dp))
@@ -948,26 +972,33 @@ private fun ActionButtons(
         val reset = { effectiveSimCard?.let(onReset); Unit }
         val save = { effectiveSimCard?.let(onSave); Unit }
         val canReset = !isApplyingConfig && effectiveSimCard != null
-        val button = Modifier.weight(1f).heightIn(min = 54.dp)
-        if (LocalUiStyle.current == UiStyle.MIUI) {
-            MiuiButton(resetLabel, reset, button, enabled = canReset)
-            MiuiButton(saveLabel, save, button, enabled = canSave, colors = MiuiButtons.textButtonColorsPrimary())
-        } else {
-            val glass = LocalUiStyle.current == UiStyle.LIQUID_GLASS
-            OutlinedButton(onClick = reset, enabled = canReset, contentPadding = PaddingValues(8.dp),
-                modifier = button.background(MaterialTheme.colorScheme.surface, KrfrPill),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) { Icon(Icons.Outlined.RestartAlt, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(resetLabel) }
-            Button(onClick = save, enabled = canSave, contentPadding = PaddingValues(8.dp),
-                modifier = if (glass && canSave) button.glassButton(KrfrAdaptive.link().copy(alpha = 0.86f)) else button,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (glass) Color.Transparent else KrfrAdaptive.link(),
-                    contentColor = KrfrAdaptive.onLink(),
-                    disabledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                    disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(.43f)
-                )
-            ) { Icon(Icons.Outlined.Check, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(saveLabel) }
+        val button = Modifier.weight(1f).heightIn(min = 52.dp)
+        FloatingAction(resetLabel, Icons.Outlined.RestartAlt, canReset, false, button, reset)
+        FloatingAction(saveLabel, Icons.Outlined.Check, canSave, true, button, save)
+    }
+}
+
+/** One rounded outline per action. No button wrapper, footer panel or second glass tint. */
+@Composable
+private fun FloatingAction(
+    label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, enabled: Boolean,
+    primary: Boolean, modifier: Modifier, onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val fill = if (primary && enabled) KrfrAdaptive.link()
+        else colors.surface.copy(alpha = if (isDarkSurface()) .95f else .92f)
+    val ink = when {
+        !enabled -> colors.onSurface.copy(.45f)
+        primary -> KrfrAdaptive.onLink()
+        else -> colors.onSurface
+    }
+    Surface(onClick = onClick, enabled = enabled, shape = KrfrPill, color = fill,
+        contentColor = ink, shadowElevation = if (enabled) 5.dp else 2.dp, modifier = modifier) {
+        Row(Modifier.padding(horizontal = 9.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Icon(icon, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

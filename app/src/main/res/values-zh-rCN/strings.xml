@@ -262,4 +262,21 @@
     <string name="tt_help">TikTok 官方排查指南</string>
     <string name="tt_changed">网络已切换，请重新检测。</string>
     <string name="tt_sim_read_error">无法读取 SIM 信息，请检查 Shizuku 授权及系统兼容性。</string>
+    <string name="reset_pending">已提交还原，暂时无法回读，请刷新确认</string>
+    <string name="coverage_index">覆盖指数</string>
+    <string name="auto_repair">SIM %1$d · 正在复核覆盖指数</string>
+    <string name="repair_readback">已自动补写一次，正在回读系统状态</string>
+    <string name="repair_incomplete">自动补写未确认，请查看日志</string>
+    <string name="tour_skip">跳过</string>
+    <string name="tour_next">下一步</string>
+    <string name="tour_start">开始使用</string>
+    <string name="tour_replay">操作引导</string>
+    <string name="tour_one">选择要配置的卡</string>
+    <string name="tour_two">选择地区与运营商</string>
+    <string name="tour_three">保存后看回读</string>
+    <string name="tour_detail_one">轻点 SIM 卡选择框切换主副卡。每张卡单独保留草稿。演示不会改动配置。</string>
+    <string name="tour_detail_two">选好国家码后，可选预设或输入自定义名称。轻点悬浮的「保存配置」应用到当前卡。</string>
+    <string name="tour_detail_three">覆盖指数按系统地区和名称的回读计分。保存境外地区后低于 80 分会自动补写一次。还原会停止补写，真实 SIM 身份不变。</string>
+    <string name="tour_oss">覆盖指数按地区和名称的系统回读计分。还原可清除覆盖，真实 SIM 身份不变。</string>
+    <string name="tour_demo">操作演示</string>
 </resources>

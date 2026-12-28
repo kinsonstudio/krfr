@@ -9,6 +9,7 @@ import com.github.krfr.ui.theme.clickablePressScale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.core.spring
@@ -203,7 +204,8 @@ fun SoftStatusBanner(
     message: String?,
     isError: Boolean,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    pending: Boolean = false
 ) {
     AnimatedVisibility(
         visible = !message.isNullOrBlank(),
@@ -216,7 +218,7 @@ fun SoftStatusBanner(
             scaleOut(targetScale = 0.96f, animationSpec = tween(160))
     ) {
         if (message.isNullOrBlank()) return@AnimatedVisibility
-        val accent = if (isError) MaterialTheme.colorScheme.error else KrfrOkGreen
+        val accent = if (isError) MaterialTheme.colorScheme.error else if (pending) MaterialTheme.colorScheme.primary else KrfrOkGreen
         val shape = KrfrPill
         Box(
             modifier = Modifier
@@ -243,7 +245,7 @@ fun SoftStatusBanner(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle,
+                        imageVector = if (isError) Icons.Rounded.ErrorOutline else if (pending) Icons.Rounded.Info else Icons.Rounded.CheckCircle,
                         contentDescription = null,
                         tint = accent,
                         modifier = Modifier.size(16.dp)

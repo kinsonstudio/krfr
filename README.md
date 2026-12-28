@@ -48,11 +48,11 @@
 | 🌐 | **Trilingual UI** | English / 简体中文 / 繁體中文 — all interface texts localized; auto-matches system language on first launch |
 | 🔄 | **Update Check** | Built-in update checker backed by a fast domestic server (GitHub API as fallback) |
 
-> **v2.2.0** Refreshed configuration, SIM status, presets, appearance and settings. Filter presets by region. Custom carrier names are restored in full. SIM name, subscription and SPN are checked separately. Status bar results vary by device.
+> **v2.2.1** Removed duplicate tab icons, bright highlights and extra backgrounds under the floating Save and Reset buttons. Reset checks the selected SIM again. A pending name or configuration check now has its own message. Replay the new first-run tour in Settings. Coverage compares configured fields with Android readback. Below 80, the official app can retry a saved non-CN region once in the foreground. Reset stops retries. The SIM identity stays unchanged.
 
 <p align="center">
-  <img src="docs/krfr-220-config.png" width="245" alt="krfr 2.2.0 · SIM" />
-  <img src="docs/krfr-220-toolbox.png" width="245" alt="krfr 2.2.0 · TikTok" />
+  <img src="docs/krfr-221-config.png" width="245" alt="krfr 2.2.1 · SIM" />
+  <img src="docs/krfr-221-tour.png" width="245" alt="krfr 2.2.1 · Tour" />
 </p>
 
 ### 📱 (Previous interface) Screenshots
@@ -121,7 +121,7 @@ app/src/main/java/com/github/krfr/
 
 - **Kotlin + Jetpack Compose** (Material 3)
 - **Shizuku** (`rikka.shizuku:api:13.1.5`) + HiddenApiBypass, fully rootless
-- Package `com.github.krfr` · Latest version **v2.2.0**
+- Package `com.github.krfr` · Latest version **v2.2.1**
 - minSdk 26 / targetSdk 35 / compileSdk 37
 
 ### 📄 License

@@ -76,6 +76,7 @@ fun QuickPresetScreen(
     var isApplying by remember { mutableStateOf(false) }
     var applyingId by remember { mutableStateOf<String?>(null) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+    var pending by remember { mutableStateOf(false) }
     var statusIsError by remember { mutableStateOf(false) }
     var refreshTrigger by remember { mutableStateOf(0) }
     val coroutineScope = rememberCoroutineScope()
@@ -106,6 +107,10 @@ fun QuickPresetScreen(
         if (statusMessage == msg) statusMessage = null
     }
 
+    var repairing by remember { mutableStateOf(false) }
+    AutoRepairEffect(simCards, isApplying || isLoading, emptySet(),
+        onRefresh = { refreshTrigger++ }, onBusy = { repairing = it }, onStatus = { msg, error -> pending = true; statusMessage = msg; statusIsError = error })
+
     fun applyPreset(preset: QuickPresets.QuickPreset) {
         val lang = LanguageManager.currentLang(appContext)
         val simCard = selectedSimCard ?: return
@@ -124,6 +129,7 @@ fun QuickPresetScreen(
                     )
                 }
                 refreshTrigger++
+                pending = false
                 statusIsError = result.warnings.isNotEmpty()
                 statusMessage = if (result.warnings.isEmpty()) {
                     context.getString(R.string.preset_applied, simCard.slot, preset.nameFor(lang))
@@ -236,7 +242,7 @@ fun QuickPresetScreen(
                     QuickPresetRow(
                         preset = preset,
                         applying = isApplying && applyingId == preset.id,
-                        enabled = selectedSimCard != null && !isApplying && !isLoading,
+                        enabled = selectedSimCard != null && !isApplying && !isLoading && !repairing,
                         onClick = { applyPreset(preset) }
                     )
                     Spacer(modifier = Modifier.height(10.dp))
@@ -258,6 +264,7 @@ fun QuickPresetScreen(
         SoftStatusBanner(
             message = statusMessage,
             isError = statusIsError,
+            pending = pending,
             onDismiss = { statusMessage = null },
             modifier = Modifier
                 .align(Alignment.BottomCenter)

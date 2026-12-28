@@ -1,8 +1,8 @@
 {
   "app": "krfr",
-  "latest_version": "2.2.0",
-  "version_code": 14,
-  "update_url": "https://taiai.asia/krfr-v2.2.0-release.apk",
+  "latest_version": "2.2.1",
+  "version_code": 15,
+  "update_url": "https://taiai.asia/krfr-v2.2.1-release.apk",
   "release_date": "2026-12-28",
-  "changelog": "v2.2.0 重做配置、状态、快捷、个性和设置页面，快捷方案可按地区筛选。官方版配置页左上角新增 TikTok 工具箱，手动检查网络登录、DNS、HTTPS 和网页响应。修复自定义运营商名称回填，分别核对卡名、订阅名和 SPN。状态栏显示取决于系统。"
+  "changelog": "v2.2.1 去掉 Tab 图标重影和额外高光，还原与保存按钮改为独立悬浮胶囊。还原后重新核对当前卡，区分已清除、待确认和失败。新增首次操作动画，可在设置中重播。覆盖指数按已配置字段的系统回读计算。官方版保存非 CN 地区后，低于 80 分时可在前台自动补写一次，还原即停止。真实 SIM 身份不变。"
 }

@@ -36,18 +36,25 @@ internal object SubscriptionHiddenApi {
      */
     fun setSimDisplayName(subId: Int, name: String?): Boolean {
         val display = name ?: ""
+        val before = if (display.isBlank()) com.github.krfr.manager.CarrierConfigManager.getSimDisplayName(subId) else null
         val errors = mutableListOf<String>()
 
-        runCatching { invokeISubSetDisplayName(subId, display) }
-            .onSuccess { verifySimDisplayName(subId, display); return true }
+        runCatching {
+            invokeISubSetDisplayName(subId, display)
+            verifySimDisplayName(subId, display, before)
+        }.onSuccess { return true }
             .onFailure { errors.add("ISub:${it.message}") }
 
-        runCatching { invokeISubSetDisplayNameBypass(subId, display) }
-            .onSuccess { verifySimDisplayName(subId, display); return true }
+        runCatching {
+            invokeISubSetDisplayNameBypass(subId, display)
+            verifySimDisplayName(subId, display, before)
+        }.onSuccess { return true }
             .onFailure { errors.add("ISubBypass:${it.message}") }
 
-        runCatching { invokeOplusSetDisplayName(subId, display) }
-            .onSuccess { verifySimDisplayName(subId, display); return true }
+        runCatching {
+            invokeOplusSetDisplayName(subId, display)
+            verifySimDisplayName(subId, display, before)
+        }.onSuccess { return true }
             .onFailure { errors.add("ISubExt:${it.message}") }
 
         val available = runCatching {
@@ -166,29 +173,18 @@ internal object SubscriptionHiddenApi {
     }
 
     /** 写后回读验证：系统可能异步生效，最多等待 ~1.2s；未生效抛异常，避免“假成功”。 */
-    private fun verifySimDisplayName(subId: Int, display: String) {
-        Thread.sleep(400)
-        val current = com.github.krfr.manager.CarrierConfigManager.getSimDisplayName(subId)?.trim()
-        if (display.isBlank()) {
-            // 清除场景：回读应为空/默认
-            if (!current.isNullOrEmpty()) {
-                Thread.sleep(800)
-                val again = com.github.krfr.manager.CarrierConfigManager.getSimDisplayName(subId)?.trim()
-                if (!again.isNullOrEmpty()) {
-                    throw IllegalStateException(
-                        "清除未生效：当前显示名仍为“${again}”"
-                    )
-                }
-            }
-        } else if (current != display) {
-            Thread.sleep(800)
-            val again = com.github.krfr.manager.CarrierConfigManager.getSimDisplayName(subId)?.trim()
-            if (again != display) {
-                throw IllegalStateException(
-                    "修改未生效：当前显示名仍为“${again.orEmpty().ifBlank { "默认名称" }}”"
-                )
-            }
+    private fun verifySimDisplayName(subId: Int, display: String, before: String? = null) {
+        for (pause in listOf(300L, 500L, 800L)) {
+            Thread.sleep(pause)
+            val info = getActiveSubscriptionInfo(subId) as? android.telephony.SubscriptionInfo
+            val current = info?.displayName?.toString()?.trim() ?: com.github.krfr.manager.CarrierConfigManager.getSimDisplayName(subId)
+            if (display.isBlank()) {
+                val spn = runCatching { TelephonyHiddenApi.getConfigForSubId(subId)
+                    ?.getString(CarrierConfigManager.KEY_CARRIER_NAME_STRING) }.getOrNull()
+                if (labelWasReset(before, current, info?.carrierName?.toString(), spn)) return
+            } else if (current == display) return
         }
+        error("SIM label not confirmed")
     }
 
     fun syncAfterOverride(context: Context, subId: Int, bundle: PersistableBundle?) {

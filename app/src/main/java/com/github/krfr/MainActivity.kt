@@ -25,6 +25,7 @@ import com.github.krfr.manager.ShizukuHelper
 import com.github.krfr.ui.MainScaffold
 import com.github.krfr.ui.components.OssNoticeDialog
 import com.github.krfr.ui.screens.AboutScreen
+import com.github.krfr.ui.screens.FirstRunTour
 import com.github.krfr.ui.screens.LanguageSetupScreen
 import com.github.krfr.ui.screens.ShizukuBlockReason
 import com.github.krfr.ui.screens.ShizukuNotReadyScreen
@@ -113,7 +114,9 @@ class MainActivity : ComponentActivity() {
         requestShizukuPermissionAutomatically()
         triggerSyncWhenShizukuReady()
 
+        val tourPrefs = getSharedPreferences("krfr_settings", Context.MODE_PRIVATE)
         setContent {
+            var showTour by remember { mutableStateOf(!tourPrefs.getBoolean("tour_seen_221", false)) }
             KrfrTheme(themeMode = themeMode, themeStyle = themeStyle, uiStyle = uiStyle) {
                 val darkSurface = isDarkSurface()
                 val contentAlpha = remember { Animatable(0.25f) }
@@ -149,6 +152,11 @@ class MainActivity : ComponentActivity() {
                                 onSelected = { lang -> pendingLang = lang }
                             )
                         }
+                    }
+                } else if (showTour) {
+                    FirstRunTour {
+                        tourPrefs.edit().putBoolean("tour_seen_221", true).apply()
+                        showTour = false
                     }
                 } else {
                     MainScaffold(
