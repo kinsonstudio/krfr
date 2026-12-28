@@ -10,7 +10,7 @@ import android.os.Looper
 internal class AdbDiscovery(private val nsd: NsdManager, private val found: (pairing: Boolean, port: Int?) -> Unit) {
     private val main = Handler(Looper.getMainLooper())
     private val pending = linkedMapOf<String, NsdServiceInfo>()
-    private val available = mutableSetOf<String>()
+    private val available = mutableMapOf<String, NsdServiceInfo>()
     private val selected = mutableMapOf<Boolean, String>()
     private var busy = false
     private var stopped = false
@@ -28,7 +28,7 @@ internal class AdbDiscovery(private val nsd: NsdManager, private val found: (pai
                     main.post {
                         if (stopped || pending.size >= 32) return@post
                         val key = "$pairing/${info.serviceName}"
-                        available.add(key)
+                        available[key] = info
                         pending[key] = info
                         next()
                     }
@@ -64,7 +64,7 @@ internal class AdbDiscovery(private val nsd: NsdManager, private val found: (pai
             override fun onServiceResolved(service: NsdServiceInfo) {
                 val local = runCatching { service.host?.let(WirelessPolicy::local) == true }.getOrDefault(false)
                 main.post {
-                    if (!stopped && local && key in available && service.port in 1024..65535) {
+                    if (!stopped && local && available[key] === info && service.port in 1024..65535) {
                         val pairing = key.startsWith("true/")
                         selected[pairing] = key
                         found(pairing, service.port)

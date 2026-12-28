@@ -48,7 +48,7 @@
 | 🌐 | **三语界面** | 英文 / 简体中文 / 繁體中文，全部界面文字本地化，首次进入自动匹配系统语言 |
 | 🔄 | **检查更新** | 内置更新检测，优先走国内服务器（GitHub API 自动兜底） |
 
-> **v2.4.0** Android 11 及以上新增内置无线调试。优先使用 Shizuku，未安装或拒绝授权时直接进入本机配对页。 连接后检查 SIM 配置服务，保存和还原继续回读验证。无线配对和各厂商 SIM 读写仍待真机验证。
+> **v2.4.1** 修复部分设备在校验六位配对码之前就因 TLS 签名异常而配对失败的问题。 分别提示端口失效、安全连接失败、调试密钥异常和超时，减少误判。 若已在 2.4.0 配对过，请在系统无线调试中取消旧的 krfr 配对，再配对一次。应用签名保持不变。
 
 <p align="center">
   <img src="docs/krfr-240-wireless.png" width="245" alt="krfr 2.4.0 · Wireless debugging" />
@@ -122,7 +122,7 @@ app/src/main/java/com/github/krfr/
 - **Kotlin + Jetpack Compose**（Material 3）
 - **Shizuku**（`rikka.shizuku:api:13.1.5`）+ HiddenApiBypass，全程免 Root
 - [libadb-android 3.1.1](https://github.com/MuntashirAkon/libadb-android/tree/3.1.1) · [Wireless debugging dependencies](app/src/main/assets/wireless-notices.txt)
-- 包名 `com.github.krfr` · 最新版本 **v2.4.0**
+- 包名 `com.github.krfr` · 最新版本 **v2.4.1**
 - minSdk 26 / targetSdk 35 / compileSdk 37
 
 ### 📄 许可证

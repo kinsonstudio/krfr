@@ -48,7 +48,7 @@
 | 🌐 | **Trilingual UI** | English / 简体中文 / 繁體中文 — all interface texts localized; auto-matches system language on first launch |
 | 🔄 | **Update Check** | Built-in update checker backed by a fast domestic server (GitHub API as fallback) |
 
-> **v2.4.0** On Android 11 or later, krfr opens built-in wireless debugging if Shizuku is missing or you decline permission. Existing Shizuku grants take priority. krfr checks the SIM configuration service after connecting. Physical-device pairing and vendor-specific SIM updates still need testing.
+> **v2.4.1** Fixed a TLS signing error that could stop pairing before the six-digit code was checked. krfr now distinguishes an unavailable port, a TLS error, a key error and a timeout. If you paired with 2.4.0, forget the old krfr entry in Wireless debugging and pair once more. The app signing certificate is unchanged.
 
 <p align="center">
   <img src="docs/krfr-240-wireless.png" width="245" alt="krfr 2.4.0 · Wireless debugging" />
@@ -122,7 +122,7 @@ app/src/main/java/com/github/krfr/
 - **Kotlin + Jetpack Compose** (Material 3)
 - **Shizuku** (`rikka.shizuku:api:13.1.5`) + HiddenApiBypass, fully rootless
 - [libadb-android 3.1.1](https://github.com/MuntashirAkon/libadb-android/tree/3.1.1) · [Wireless debugging dependencies](app/src/main/assets/wireless-notices.txt)
-- Package `com.github.krfr` · Latest version **v2.4.0**
+- Package `com.github.krfr` · Latest version **v2.4.1**
 - minSdk 26 / targetSdk 35 / compileSdk 37
 
 ### 📄 License

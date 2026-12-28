@@ -28,4 +28,8 @@
     <string name="wifi_again_hint">使用无线调试主页「IP 地址和端口」中的端口，与配对弹窗中的端口不同。</string>
     <string name="wifi_security">配对会授予 krfr 本机调试权限。用完可在系统无线调试中关闭调试，或点选 krfr 取消配对。</string>
     <string name="wifi_unavailable">请先在系统设置中启用开发者选项。</string>
+    <string name="wifi_port_error">配对端口已失效或选成了连接端口。请打开新的配对弹窗，使用弹窗中的端口。</string>
+    <string name="wifi_tls_error">安全连接未建立，尚未验证配对码。请重新打开无线调试并尝试配对。</string>
+    <string name="wifi_identity_error">无法读取本机调试密钥。请解锁设备后重试，或使用 Shizuku。</string>
+    <string name="wifi_timeout">配对超时。请保持系统配对弹窗打开，并使用新配对码。</string>
 </resources>

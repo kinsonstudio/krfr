@@ -2,27 +2,22 @@ package com.github.krfr.manager
 
 import android.content.Context
 import android.os.Build
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import io.github.muntashirakon.adb.AbsAdbConnectionManager
 import io.github.muntashirakon.adb.AdbStream
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.Closeable
-import java.security.KeyPairGenerator
-import java.security.KeyStore
 import java.security.PrivateKey
 import java.security.cert.Certificate
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import javax.security.auth.x500.X500Principal
 
 internal object DeviceAccess {
     fun ready() = ShizukuHelper.hasPermission() || WirelessLink.active
 }
 
-internal class LocalAdb : AbsAdbConnectionManager() {
-    private val entry = loadKey()
+internal class LocalAdb(context: Context) : AbsAdbConnectionManager() {
+    private val entry = WirelessIdentity.load(context.applicationContext)
     override fun getPrivateKey(): PrivateKey = entry.privateKey
     override fun getCertificate(): Certificate = entry.certificate
     override fun getDeviceName() = "krfr"
@@ -34,24 +29,7 @@ internal class LocalAdb : AbsAdbConnectionManager() {
     }
 
     companion object {
-        private const val ALIAS = "krfr.wireless.v1"
         const val HOST = "127.0.0.1"
-
-        @Synchronized
-        private fun loadKey(): KeyStore.PrivateKeyEntry {
-            val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-            if (!store.containsAlias(ALIAS)) {
-                val spec = KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY)
-                    .setKeySize(2048)
-                    .setCertificateSubject(X500Principal("CN=krfr"))
-                    .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1, KeyProperties.SIGNATURE_PADDING_RSA_PSS)
-                    .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256,
-                        KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512)
-                    .build()
-                KeyPairGenerator.getInstance("RSA", "AndroidKeyStore").apply { initialize(spec) }.generateKeyPair()
-            }
-            return store.getEntry(ALIAS, null) as KeyStore.PrivateKeyEntry
-        }
     }
 }
 
@@ -88,7 +66,7 @@ internal class WirelessSession private constructor(private val adb: LocalAdb, pr
             require(port in 1024..65535)
             val apk = context.applicationInfo.sourceDir
             require(apk.startsWith("/") && apk.matches(Regex("[A-Za-z0-9_./=+~-]+")))
-            val adb = LocalAdb()
+            val adb = LocalAdb(context)
             var session: WirelessSession? = null
             try {
                 check(adb.connect(LocalAdb.HOST, port))

@@ -1,8 +1,8 @@
 {
   "app": "krfr",
-  "latest_version": "2.4.0",
-  "version_code": 17,
-  "update_url": "https://taiai.asia/krfr-v2.4.0-release.apk",
+  "latest_version": "2.4.1",
+  "version_code": 18,
+  "update_url": "https://taiai.asia/krfr-v2.4.1-release.apk",
   "release_date": "2026-12-28",
-  "changelog": "v2.4.0 Android 11 及以上新增内置无线调试。优先使用 Shizuku，未安装或拒绝授权时直接进入本机配对页。在 krfr 通知中输入系统显示的六位配对码。自动发现失败时可分屏输入配对端口和配对码。已配对可使用连接端口重连。连接后检查 SIM 配置服务，保存和还原继续回读验证。无线配对和各厂商 SIM 读写仍待真机验证。"
+  "changelog": "v2.4.1 修复部分设备在校验六位配对码之前就因 TLS 签名异常而配对失败的问题。分别提示端口失效、安全连接失败、调试密钥异常和超时，减少误判。若已在 2.4.0 配对过，请在系统无线调试中取消旧的 krfr 配对，再配对一次。应用签名保持不变。"
 }

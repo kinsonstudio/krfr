@@ -51,3 +51,25 @@ class WirelessPolicyTest {
         assertFalse(WirelessPolicy.local(InetAddress.getByName("192.0.2.99")))
     }
 }
+
+class WirelessFailureTest {
+    @Test fun oldAndroid16HandshakeErrorIsNotACodeError() {
+        val error = javax.net.ssl.SSLHandshakeException("TLS handshake failed")
+        error.initCause(javax.net.ssl.SSLProtocolException("RSA provider error"))
+        assertEquals(PairFailure.TLS, PairFailure.from(error))
+    }
+
+    @Test fun expiredPortAndTimeoutAreDifferent() {
+        assertEquals(PairFailure.PORT, PairFailure.from(java.io.IOException(java.net.ConnectException())))
+        assertEquals(PairFailure.TIMEOUT, PairFailure.from(java.net.SocketTimeoutException()))
+    }
+
+    @Test fun keystoreFailureIsNotACodeError() {
+        assertEquals(PairFailure.IDENTITY, PairFailure.from(java.security.KeyStoreException()))
+        assertEquals(PairFailure.IDENTITY, PairFailure.from(java.security.ProviderException()))
+    }
+
+    @Test fun unexpectedDisconnectIsNotEvidenceOfAnIncorrectCode() {
+        assertEquals(PairFailure.PROTOCOL, PairFailure.from(java.io.EOFException()))
+    }
+}

@@ -17,8 +17,8 @@ android {
         applicationId = "com.github.krfr"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "2.4.0"
+        versionCode = 18
+        versionName = "2.4.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -99,6 +99,7 @@ dependencies {
 
     // On-device Android 11+ wireless debugging. Use the platform TLS provider.
     implementation("com.github.MuntashirAkon:libadb-android:3.1.1")
+    implementation("org.bouncycastle:bcpkix-jdk15to18:1.81")
 
     // Shizuku
     implementation("dev.rikka.shizuku:api:13.1.5")

@@ -28,4 +28,8 @@
     <string name="wifi_again_hint">使用無線偵錯首頁「IP 位址和連接埠」中的連接埠，與配對視窗中的不同。</string>
     <string name="wifi_security">配對會授予 krfr 本機偵錯權限。用完可在系統無線偵錯中關閉偵錯，或點選 krfr 取消配對。</string>
     <string name="wifi_unavailable">請先在系統設定中啟用開發人員選項。</string>
+    <string name="wifi_port_error">配對埠已失效或選成了連線埠。請開啟新的配對視窗，使用視窗中的連接埠。</string>
+    <string name="wifi_tls_error">安全連線尚未建立，還沒驗證配對碼。請重新開啟無線偵錯並嘗試配對。</string>
+    <string name="wifi_identity_error">無法讀取本機偵錯金鑰。請解鎖裝置後重試，或使用 Shizuku。</string>
+    <string name="wifi_timeout">配對逾時。請保持系統配對視窗開啟，並使用新配對碼。</string>
 </resources>

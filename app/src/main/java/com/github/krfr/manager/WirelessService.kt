@@ -16,6 +16,8 @@ import java.util.concurrent.FutureTask
 internal enum class PairStage(val text: Int, val busy: Boolean = false) {
     IDLE(R.string.wifi_intro), SEARCH(R.string.wifi_search), FOUND(R.string.wifi_found),
     PAIRING(R.string.wifi_pairing, true), PAIRED(R.string.wifi_paired), CONNECTING(R.string.wifi_connecting, true),
+    PORT_ERROR(R.string.wifi_port_error), TLS_ERROR(R.string.wifi_tls_error),
+    IDENTITY_ERROR(R.string.wifi_identity_error), TIMEOUT(R.string.wifi_timeout),
     BAD_CODE(R.string.wifi_bad_code), PAIR_ERROR(R.string.wifi_pair_error), CONNECT_ERROR(R.string.wifi_connect_error),
     EXPIRED(R.string.wifi_expired), START_ERROR(R.string.wifi_start_error)
 }
@@ -32,7 +34,7 @@ class WirelessService : Service() {
     private var token = 0
     private val state get() = mutable.value
     private val expired = Runnable { finish(PairStage.EXPIRED) }
-    private val stalled = Runnable { finish(if (state.stage == PairStage.PAIRING) PairStage.PAIR_ERROR else PairStage.CONNECT_ERROR) }
+    private val stalled = Runnable { finish(if (state.stage == PairStage.PAIRING) PairStage.TIMEOUT else PairStage.CONNECT_ERROR) }
 
     override fun onBind(intent: Intent?) = null
 
@@ -55,6 +57,7 @@ class WirelessService : Service() {
                 val port = state.pairPort
                 val code = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(CODE)?.toString()?.trim().orEmpty()
                 if (port != null && intent.getIntExtra(PORT, -1) == port) pair(port, code)
+                else update(state.copy(stage = PairStage.PORT_ERROR))
             }
         }
         if (running !== this) stopSelf()
@@ -78,7 +81,7 @@ class WirelessService : Service() {
         if (port != null && !state.stage.busy && !connectWhenFound) {
             val target = Intent(this, WirelessService::class.java).setAction(REPLY)
                 .putExtra(TOKEN, token).putExtra(PORT, port)
-            val reply = PendingIntent.getService(this, 3, target, PendingIntent.FLAG_CANCEL_CURRENT or
+            val reply = PendingIntent.getService(this, port, target, PendingIntent.FLAG_UPDATE_CURRENT or
                 (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0))
             val label = strings.getString(R.string.wifi_code)
             val action = Notification.Action.Builder(null, label, reply)
@@ -114,17 +117,28 @@ class WirelessService : Service() {
     private fun pair(port: Int, code: String) {
         if (state.stage.busy || port !in 1024..65535) return
         if (!WirelessPolicy.code(code)) return update(state.copy(stage = PairStage.BAD_CODE))
+        if (port == state.connectPort) return update(state.copy(stage = PairStage.PORT_ERROR))
         connectWhenFound = false
         execute(PairStage.PAIRING, {
-            check(LocalAdb().pair(LocalAdb.HOST, port, code))
+            check(LocalAdb(applicationContext).pair(LocalAdb.HOST, port, code))
         }) { result ->
             if (result.isSuccess) {
-                prefs(this).edit().putBoolean("paired", true).apply()
+                prefs(this).edit().putBoolean("paired_v2", true).apply()
                 connectWhenFound = true
                 update(state.copy(stage = PairStage.PAIRED, pairPort = null))
                 state.connectPort?.let { connect(it) }
             } else {
-                update(state.copy(stage = PairStage.PAIR_ERROR))
+                val error = checkNotNull(result.exceptionOrNull())
+                val stage = when (PairFailure.from(error)) {
+                    PairFailure.PORT -> PairStage.PORT_ERROR
+                    PairFailure.TLS -> PairStage.TLS_ERROR
+                    PairFailure.IDENTITY -> PairStage.IDENTITY_ERROR
+                    PairFailure.TIMEOUT -> PairStage.TIMEOUT
+                    PairFailure.PROTOCOL -> PairStage.PAIR_ERROR
+                }
+                // Never record the RemoteInput value, exception message or key material.
+                LogStore.w("Wireless pairing $stage (${error.javaClass.simpleName})")
+                update(state.copy(stage = stage))
             }
         }
     }

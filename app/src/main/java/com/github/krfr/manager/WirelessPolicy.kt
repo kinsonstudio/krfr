@@ -17,3 +17,20 @@ internal object WirelessPolicy {
     fun local(address: java.net.InetAddress) = !address.isAnyLocalAddress &&
         (address.isLoopbackAddress || java.net.NetworkInterface.getByInetAddress(address) != null)
 }
+
+internal enum class PairFailure {
+    PORT, TLS, IDENTITY, TIMEOUT, PROTOCOL;
+
+    companion object {
+        fun from(error: Throwable): PairFailure {
+            val causes = generateSequence(error) { it.cause }.take(8).toList()
+            return when {
+                causes.any { it is java.net.SocketTimeoutException || it is java.util.concurrent.TimeoutException } -> TIMEOUT
+                causes.any { it is java.net.ConnectException || it is java.net.NoRouteToHostException } -> PORT
+                causes.any { it is javax.net.ssl.SSLException || it is ReflectiveOperationException } -> TLS
+                causes.any { it is java.security.GeneralSecurityException || it is java.security.ProviderException } -> IDENTITY
+                else -> PROTOCOL
+            }
+        }
+    }
+}

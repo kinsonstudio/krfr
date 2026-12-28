@@ -40,7 +40,7 @@ internal fun WirelessScreen(canSwitch: Boolean, onSwitch: () -> Unit) {
     val width = Modifier.fillMaxWidth()
     val prefs = WirelessService.prefs(context)
     var manual by remember { mutableStateOf(false) }
-    var again by remember { mutableStateOf(prefs.getBoolean("paired", false)) }
+    var again by remember { mutableStateOf(prefs.getBoolean("paired_v2", false)) }
     LaunchedEffect(state.pairPort) { if (state.pairPort != null) manual = true }
     LaunchedEffect(state.stage) {
         if (state.stage in listOf(PairStage.PAIRED, PairStage.CONNECT_ERROR)) again = true

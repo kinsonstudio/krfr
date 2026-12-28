@@ -286,11 +286,11 @@
 
   <div class="dl-card">
     <div class="dl-meta">
-      <span class="version-tag">v2.4.0</span>
+      <span class="version-tag">v2.4.1</span>
       <span class="dl-date"><span data-i18n="dl_date">Updated</span> 2026-12-28</span>
-      <span class="dl-name">krfr-v2.4.0-release.apk</span>
+      <span class="dl-name">krfr-v2.4.1-release.apk</span>
     </div>
-    <a class="dl-btn" href="krfr-v2.4.0-release.apk" download>
+    <a class="dl-btn" href="krfr-v2.4.1-release.apk" download>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5"/>
         <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
@@ -360,7 +360,15 @@
     <p class="cl-empty" id="clEmpty" hidden data-i18n="cl_no_result">No matching entries.</p>
     <div class="cl-list">
       <details class="cl-item" open>
-        <summary class="cl-head"><span class="ver">v2.4.0<em>2026-12-28</em><span class="new-badge" data-i18n="badge_new">Latest</span></span><span class="cl-caret" aria-hidden="true"></span></summary>
+        <summary class="cl-head"><span class="ver">v2.4.1<em>2026-12-28</em><span class="new-badge" data-i18n="badge_new">Latest</span></span><span class="cl-caret" aria-hidden="true"></span></summary>
+        <ul>
+          <li data-i18n="c241a">Fixed a TLS signing error that could stop pairing before the six-digit code was checked.</li>
+          <li data-i18n="c241b">krfr now distinguishes an unavailable port, a TLS error, a key error and a timeout.</li>
+          <li data-i18n="c241c">If you paired with 2.4.0, forget the old krfr entry in Wireless debugging and pair once more. The app signing certificate is unchanged.</li>
+        </ul>
+      </details>
+      <details class="cl-item">
+        <summary class="cl-head"><span class="ver">v2.4.0<em>2026-12-28</em></span><span class="cl-caret" aria-hidden="true"></span></summary>
         <ul>
           <li data-i18n="c240a">On Android 11 or later, krfr opens built-in wireless debugging if Shizuku is missing or you decline permission. Existing Shizuku grants take priority.</li>
           <li data-i18n="c240b">Enter the six-digit code in the krfr notification. If discovery fails, enter the pairing port and code in split screen. Paired phones can reconnect using the connection port.</li>
@@ -523,6 +531,9 @@ var I18N = {
     "cl_no_result": "No matching entries.",
     "badge_new": "Latest",
     "build_caption": "2.4.0 · Wireless debugging in light and dark mode",
+    "c241a": "Fixed a TLS signing error that could stop pairing before the six-digit code was checked.",
+    "c241b": "krfr now distinguishes an unavailable port, a TLS error, a key error and a timeout.",
+    "c241c": "If you paired with 2.4.0, forget the old krfr entry in Wireless debugging and pair once more. The app signing certificate is unchanged.",
     "c240a": "On Android 11 or later, krfr opens built-in wireless debugging if Shizuku is missing or you decline permission. Existing Shizuku grants take priority.",
     "c240b": "Enter the six-digit code in the krfr notification. If discovery fails, enter the pairing port and code in split screen. Paired phones can reconnect using the connection port.",
     "c240c": "krfr checks the SIM configuration service after connecting. Physical-device pairing and vendor-specific SIM updates still need testing.",
@@ -610,6 +621,9 @@ var I18N = {
     "cl_no_result": "没有匹配的更新记录。",
     "badge_new": "最新",
     "build_caption": "2.4.0 · 内置无线调试，浅色与深色预览",
+    "c241a": "修复部分设备在校验六位配对码之前就因 TLS 签名异常而配对失败的问题。",
+    "c241b": "分别提示端口失效、安全连接失败、调试密钥异常和超时，减少误判。",
+    "c241c": "若已在 2.4.0 配对过，请在系统无线调试中取消旧的 krfr 配对，再配对一次。应用签名保持不变。",
     "c240a": "Android 11 及以上新增内置无线调试。优先使用 Shizuku，未安装或拒绝授权时直接进入本机配对页。",
     "c240b": "在 krfr 通知中输入系统显示的六位配对码。自动发现失败时可分屏输入配对端口和配对码。已配对可使用连接端口重连。",
     "c240c": "连接后检查 SIM 配置服务，保存和还原继续回读验证。无线配对和各厂商 SIM 读写仍待真机验证。",
@@ -697,6 +711,9 @@ var I18N = {
     "cl_no_result": "沒有符合的更新記錄。",
     "badge_new": "最新",
     "build_caption": "2.4.0 · 內建無線偵錯，淺色與深色預覽",
+    "c241a": "修復部分裝置尚未驗證六位配對碼，就因 TLS 簽章錯誤而配對失敗的問題。",
+    "c241b": "分別提示連接埠失效、安全連線失敗、偵錯金鑰異常和逾時，減少誤判。",
+    "c241c": "若曾在 2.4.0 配對，請在系統無線偵錯中取消舊的 krfr 配對，再配對一次。應用程式簽章維持不變。",
     "c240a": "Android 11 以上新增內建無線偵錯。優先使用 Shizuku，未安裝或拒絕授權時直接進入本機配對頁。",
     "c240b": "在 krfr 通知中輸入系統顯示的六位配對碼。自動探索失敗時可分割畫面輸入配對埠和配對碼。已配對可使用連線埠重新連線。",
     "c240c": "連線後檢查 SIM 設定服務，儲存和還原會再次讀取確認。無線配對及各廠牌 SIM 讀寫仍待實機驗證。",

@@ -28,4 +28,8 @@
     <string name="wifi_again_hint">Use the port under IP address and port on the main Wireless debugging page. It differs from the pairing port.</string>
     <string name="wifi_security">Pairing gives krfr local debugging access. Turn off wireless debugging after use or forget krfr in Settings to revoke access.</string>
     <string name="wifi_unavailable">Enable Developer options in Settings first.</string>
+    <string name="wifi_port_error">Pairing port unavailable. Use the port in a new pairing dialog, not the connection port.</string>
+    <string name="wifi_tls_error">The secure connection failed before code verification. Restart wireless debugging and try again.</string>
+    <string name="wifi_identity_error">Cannot access the local debugging key. Unlock your phone and retry, or use Shizuku.</string>
+    <string name="wifi_timeout">Pairing timed out. Keep the system dialog open and use a new code.</string>
 </resources>
