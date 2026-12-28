@@ -3,7 +3,7 @@ package com.github.krfr.manager
 import android.content.Context
 import android.telephony.SubscriptionManager
 
-/** Keep the original label and its source per subscription. Never take ownership of a user label. */
+/** Keep the original label and its source per subscription. Only a direct one-tap request can replace an existing user label. */
 internal object SubscriptionLabel {
     data class Label(val text: String, val source: Int)
 
@@ -17,7 +17,7 @@ internal object SubscriptionLabel {
         Label(text, (getter.invoke(info) as Number).toInt())
     }.getOrNull()
 
-    fun reconcile(context: Context, subId: Int, before: Label?, target: String?) {
+    fun reconcile(context: Context, subId: Int, before: Label?, target: String?, explicit: Boolean = false) {
         val prefs = context.getSharedPreferences("krfr_labels", Context.MODE_PRIVATE)
         val key = "sub_$subId"
         val owned = prefs.getString(key, null)
@@ -29,7 +29,9 @@ internal object SubscriptionLabel {
         fun forget() {
             prefs.edit().remove(key).remove("${key}_old").remove("${key}_src").apply()
         }
-        if (current.source == userSource || current.source != original.source ||
+        // A subsequent reset can restore a user label only if it still equals our saved value.
+        if (current.source == userSource && owned == null && !explicit) return
+        if (current.source != original.source ||
             current.text !in listOf(owned, original.text, target)) {
             if (owned != null) forget()
             return

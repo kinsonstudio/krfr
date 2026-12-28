@@ -109,7 +109,7 @@ private fun TourMotion(index: Int) {
                         val title = when (index) {
                             0 -> "SIM ${row + 1}"
                             1 -> if (row == 0) "JP" else "au by KDDI"
-                            else -> stringResource(if (row == 0) R.string.save_config else R.string.coverage_index)
+                            else -> stringResource(if (row == 0) { if (BuildConfig.OSS) R.string.save_config else R.string.cover_auto } else R.string.coverage_index)
                         }
                         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                         if (index == 2 && row == 1) Text(if (chosen) "100 / 100" else "65 / 100")

@@ -90,6 +90,19 @@ object SimStatusReader {
         val networkType = readNetworkType(card.subId)
         val (signalLevel, signalDbm) = readSignal(card.subId)
 
+        val state = runCatching {
+            context.getSystemService(TelephonyManager::class.java)?.getSimState(card.slot - 1)
+        }.getOrNull()
+        val stateText = when (state) {
+            TelephonyManager.SIM_STATE_READY -> com.github.krfr.R.string.sim_ready
+            TelephonyManager.SIM_STATE_ABSENT -> com.github.krfr.R.string.sim_absent
+            TelephonyManager.SIM_STATE_PIN_REQUIRED -> com.github.krfr.R.string.sim_pin
+            TelephonyManager.SIM_STATE_PUK_REQUIRED -> com.github.krfr.R.string.sim_puk
+            TelephonyManager.SIM_STATE_NETWORK_LOCKED -> com.github.krfr.R.string.sim_locked
+            TelephonyManager.SIM_STATE_NOT_READY -> com.github.krfr.R.string.sim_wait
+            TelephonyManager.SIM_STATE_CARD_IO_ERROR -> com.github.krfr.R.string.sim_io_error
+            else -> null
+        }
         return SimStatusInfo(
             slot = card.slot,
             subId = card.subId,
@@ -102,7 +115,7 @@ object SimStatusReader {
             signalDbm = signalDbm,
             dataRoaming = roaming,
             iccidMasked = maskIccId(iccid),
-            simState = "就绪",
+            simState = stateText?.let { com.github.krfr.data.LanguageManager.applyLocale(context).getString(it) } ?: "—",
             hasOverride = card.currentConfig.isNotEmpty()
         )
     }

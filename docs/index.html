@@ -286,11 +286,11 @@
 
   <div class="dl-card">
     <div class="dl-meta">
-      <span class="version-tag">v2.2.1</span>
+      <span class="version-tag">v2.3.0</span>
       <span class="dl-date"><span data-i18n="dl_date">Updated</span> 2026-12-28</span>
-      <span class="dl-name">krfr-v2.2.1-release.apk</span>
+      <span class="dl-name">krfr-v2.3.0-release.apk</span>
     </div>
-    <a class="dl-btn" href="krfr-v2.2.1-release.apk" download>
+    <a class="dl-btn" href="krfr-v2.3.0-release.apk" download>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5"/>
         <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
@@ -305,10 +305,10 @@
   </div>
 
   <div class="build-preview">
-    <img src="krfr-221-config.png" width="824" style="height:auto" alt="krfr 2.2.1 · SIM">
-    <img src="krfr-221-tour.png" width="824" style="height:auto" alt="krfr 2.2.1 · Tour">
+    <img src="krfr-230-config.png" width="824" style="height:auto" alt="krfr 2.3.0 · SIM">
+    <img src="krfr-230-night.png" width="824" style="height:auto" alt="krfr 2.3.0 · Dark mode">
   </div>
-  <p class="build-caption" data-i18n="build_caption">2.2.1 · Configuration and guided tour with sample data.</p>
+  <p class="build-caption" data-i18n="build_caption">2.3.0 · Configuration in light and dark mode. Sample data, navigation omitted.</p>
   <details class="previous"><summary data-i18n="previous">Earlier screenshots and demo</summary>
   <section class="demo-card" id="demo">
     <div class="demo-head">
@@ -360,7 +360,15 @@
     <p class="cl-empty" id="clEmpty" hidden data-i18n="cl_no_result">No matching entries.</p>
     <div class="cl-list">
       <details class="cl-item" open>
-        <summary class="cl-head"><span class="ver">v2.2.1<em>2026-12-28</em><span class="new-badge" data-i18n="badge_new">Latest</span></span><span class="cl-caret" aria-hidden="true"></span></summary>
+        <summary class="cl-head"><span class="ver">v2.3.0<em>2026-12-28</em><span class="new-badge" data-i18n="badge_new">Latest</span></span><span class="cl-caret" aria-hidden="true"></span></summary>
+        <ul>
+          <li data-i18n="c230a">Restored the v2.1.0 liquid glass tab bar with its original lens, press magnification, drag and spring motion.</li>
+          <li data-i18n="c230b">Auto apply in the official build uses the target shown for the selected SIM. With no region or carrier selected it offers JP and NTT docomo. Tap to apply the region, carrier and SIM label.</li>
+          <li data-i18n="c230c">Manual runs check remaining fields even above 80 and report actual readback. SIM status now comes from the selected slot. The underlying SIM identity and network stay unchanged.</li>
+        </ul>
+      </details>
+      <details class="cl-item">
+        <summary class="cl-head"><span class="ver">v2.2.1<em>2026-12-28</em></span><span class="cl-caret" aria-hidden="true"></span></summary>
         <ul>
           <li data-i18n="c221a">Removed duplicate tab icons, bright highlights and extra backgrounds under the floating Save and Reset buttons.</li>
           <li data-i18n="c221b">Reset checks the selected SIM again. A pending name or configuration check now has its own message. Replay the new first-run tour in Settings.</li>
@@ -506,7 +514,10 @@ var I18N = {
     "cl_search": "Search versions or keywords…",
     "cl_no_result": "No matching entries.",
     "badge_new": "Latest",
-    "build_caption": "2.2.1 · Configuration and guided tour with sample data.",
+    "build_caption": "2.3.0 · Configuration in light and dark mode. Sample data, navigation omitted.",
+    "c230a": "Restored the v2.1.0 liquid glass tab bar with its original lens, press magnification, drag and spring motion.",
+    "c230b": "Auto apply in the official build uses the target shown for the selected SIM. With no region or carrier selected it offers JP and NTT docomo. Tap to apply the region, carrier and SIM label.",
+    "c230c": "Manual runs check remaining fields even above 80 and report actual readback. SIM status now comes from the selected slot. The underlying SIM identity and network stay unchanged.",
     "c221a": "Removed duplicate tab icons, bright highlights and extra backgrounds under the floating Save and Reset buttons.",
     "c221b": "Reset checks the selected SIM again. A pending name or configuration check now has its own message. Replay the new first-run tour in Settings.",
     "c221c": "Coverage compares configured fields with Android readback. Below 80, the official app can retry a saved non-CN region once in the foreground. Reset stops retries. The SIM identity stays unchanged.",
@@ -587,7 +598,10 @@ var I18N = {
     "cl_search": "搜索版本号或关键词…",
     "cl_no_result": "没有匹配的更新记录。",
     "badge_new": "最新",
-    "build_caption": "2.2.1 · 配置页与首次引导，使用示例数据。",
+    "build_caption": "2.3.0 · 配置页浅色和深色预览，使用示例数据，未包含底部导航。",
+    "c230a": "恢复 2.1.0 原版液态玻璃 Tab 栏，包括胶囊折射、按压放大、拖动形变和回弹。",
+    "c230b": "官方版配置页新增「自动覆盖」。核对目标卡、地区和名称后点一下即可同步地区、运营商和 SIM 卡名。未选择地区和名称时，预览目标为 JP 和 NTT docomo。",
+    "c230c": "主动覆盖在 80 分以上也会尝试补齐缺项，指数按实际回读显示。SIM 状态按卡槽读取，真实 SIM 身份和接入网络不变。",
     "c221a": "去掉 Tab 图标重影和额外高光，还原与保存按钮改为独立悬浮胶囊。",
     "c221b": "还原后重新核对当前卡，区分已清除、待确认和失败。新增首次操作动画，可在设置中重播。",
     "c221c": "覆盖指数按已配置字段的系统回读计算。官方版保存非 CN 地区后，低于 80 分时可在前台自动补写一次，还原即停止。真实 SIM 身份不变。",
@@ -668,7 +682,10 @@ var I18N = {
     "cl_search": "搜尋版本號或關鍵字…",
     "cl_no_result": "沒有符合的更新記錄。",
     "badge_new": "最新",
-    "build_caption": "2.2.1 · 設定頁與首次引導，使用範例資料。",
+    "build_caption": "2.3.0 · 設定頁淺色與深色預覽，使用範例資料，未包含底部導覽。",
+    "c230a": "還原 2.1.0 原版液態玻璃分頁列，包括膠囊折射、按壓放大、拖曳形變與回彈。",
+    "c230b": "官方版設定頁新增「自動覆蓋」。核對目標卡、地區和名稱後，點一下即可同步地區、電訊商和 SIM 卡名。未選擇地區與名稱時，預覽目標為 JP 和 NTT docomo。",
+    "c230c": "主動覆蓋在 80 分以上也會嘗試補齊缺項，指數依實際讀取結果顯示。SIM 狀態依卡槽讀取，實際 SIM 身分與連線網路不變。",
     "c221a": "移除分頁圖示重影和多餘高光，還原與儲存按鈕改為獨立懸浮膠囊。",
     "c221b": "還原後重新核對目前的 SIM 卡，區分已清除、待確認及失敗。新增首次操作動畫，可在設定中重播。",
     "c221c": "覆蓋指數按已設定欄位的系統讀取結果計算。官方版儲存非 CN 地區後，低於 80 分時可在前景自動補寫一次，還原即停止。實際 SIM 身分不變。",

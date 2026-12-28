@@ -53,6 +53,7 @@ import com.github.krfr.data.nameFor
 import com.github.krfr.data.PresetCarriers
 import com.github.krfr.manager.CarrierConfigManager
 import com.github.krfr.manager.Coverage
+import com.github.krfr.manager.AutoTarget
 import com.github.krfr.manager.LogStore
 import com.github.krfr.manager.LogTexts
 import com.github.krfr.manager.OperationState
@@ -123,6 +124,12 @@ fun ConfigScreen(
     val effectiveSimCard = simCards.find { it.subId == selectedId } ?: simCards.firstOrNull()
     val draft = effectiveSimCard?.let { draftFor(it, edits) } ?: SlotFormDraft("", "", false, null, "")
     val (selectedCountryCode, customCountryCode, isCustomCountryCode, selectedCarrier, customCarrierName) = draft
+    val target = remember(draft) {
+        AutoTarget.resolve(if (isCustomCountryCode) customCountryCode else selectedCountryCode,
+            carrierValue(selectedCarrier, customCarrierName),
+            (isCustomCountryCode && customCountryCode.length != 2) ||
+                (selectedCarrier?.displayName == "" && customCarrierName.isBlank()))
+    }
 
     fun edit(value: SlotFormDraft) {
         val sim = effectiveSimCard ?: return
@@ -166,6 +173,43 @@ fun ConfigScreen(
     AutoRepairEffect(simCards, isApplyingConfig || isLoadingSimCards, edits.keys.toSet(),
         onRefresh = ::refreshSimCards, onBusy = { repairing = it }, onStatus = { msg, error -> pending = true; statusMessage = msg; statusIsError = error })
 
+    fun startCoverage() {
+        val card = effectiveSimCard ?: return
+        val goal = target ?: return
+        if (isApplyingConfig || repairing || isLoadingSimCards || !OperationState.begin()) return
+        isApplyingConfig = true
+        activeAction = "cover"
+        statusMessage = null
+        coroutineScope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    OperationState.markRunning()
+                    CarrierConfigManager.autoCover(appContext, card, goal)
+                }
+                val score = goal.score(result)
+                val confirmed = goal.matches(result) && result.savedTarget == goal.fields
+                if (confirmed) committedId = card.subId
+                pending = !confirmed || score < 100
+                statusIsError = false
+                statusMessage = if (confirmed) context.getString(R.string.cover_result, card.slot, score)
+                    else context.getString(R.string.cover_pending)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                pending = false
+                statusIsError = true
+                statusMessage = if (OperationState.wasCancelled()) context.getString(R.string.operation_cancelled)
+                    else context.getString(R.string.save_failed, formatErrorMessage(context, e))
+                LogStore.w("SIM ${card.slot} · auto · ${e.message}")
+            } finally {
+                OperationState.end()
+                isApplyingConfig = false
+                activeAction = null
+                refreshSimCards()
+            }
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize().then(
         if (LocalUiStyle.current == UiStyle.LIQUID_GLASS) Modifier.navigationBarsPadding() else Modifier
     )) {
@@ -187,7 +231,11 @@ fun ConfigScreen(
             CurrentConfigsOverview(
                 simCards = simCards,
                 isLoading = isLoadingSimCards,
-                errorMessage = simCardsError
+                errorMessage = simCardsError,
+                selected = effectiveSimCard, target = target,
+                running = activeAction == "cover",
+                canStart = !isApplyingConfig && !repairing && !isLoadingSimCards,
+                onAuto = ::startCoverage
             )
 
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -457,7 +505,9 @@ private fun SimCardSelector(
 private fun CurrentConfigsOverview(
     simCards: List<SimCardInfo>,
     isLoading: Boolean,
-    errorMessage: String?
+    errorMessage: String?,
+    selected: SimCardInfo?, target: AutoTarget?,
+    running: Boolean, canStart: Boolean, onAuto: () -> Unit
 ) {
     SignalPanel {
         val ink = LocalContentColor.current
@@ -474,6 +524,31 @@ private fun CurrentConfigsOverview(
         } else simCards.sortedBy { it.slot }.forEachIndexed { i, sim ->
             if (i > 0) HorizontalDivider(Modifier.padding(vertical = 14.dp), color = ink.copy(.2f))
             SimConfigSummary(sim)
+        }
+        if (!BuildConfig.OSS && selected != null) {
+            HorizontalDivider(Modifier.padding(top = 14.dp, bottom = 10.dp), color = ink.copy(.16f))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.cover_goal, selected.slot), color = ink.copy(.80f),
+                        style = MaterialTheme.typography.labelMedium)
+                    Text(if (target != null) "${target.country}  ·  ${target.name}" else stringResource(R.string.cover_choose),
+                        color = ink, style = MaterialTheme.typography.titleSmall, maxLines = 2,
+                        overflow = TextOverflow.Ellipsis)
+                }
+                val background = if (ink == Color.White) Color.White else ink
+                val tint = if (ink == Color.White) Color(0xFF14325B) else Color.White
+                Button(onClick = onAuto, enabled = canStart && target != null,
+                    colors = ButtonDefaults.buttonColors(containerColor = background, contentColor = tint,
+                        disabledContainerColor = ink.copy(.14f), disabledContentColor = ink.copy(.75f)),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
+                    if (running) StatusBusySpinner(ink)
+                    else Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(17.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(if (running) R.string.cover_running else R.string.cover_auto))
+                }
+            }
         }
     }
 }

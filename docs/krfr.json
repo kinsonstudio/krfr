@@ -1,8 +1,8 @@
 {
   "app": "krfr",
-  "latest_version": "2.2.1",
-  "version_code": 15,
-  "update_url": "https://taiai.asia/krfr-v2.2.1-release.apk",
+  "latest_version": "2.3.0",
+  "version_code": 16,
+  "update_url": "https://taiai.asia/krfr-v2.3.0-release.apk",
   "release_date": "2026-12-28",
-  "changelog": "v2.2.1 去掉 Tab 图标重影和额外高光，还原与保存按钮改为独立悬浮胶囊。还原后重新核对当前卡，区分已清除、待确认和失败。新增首次操作动画，可在设置中重播。覆盖指数按已配置字段的系统回读计算。官方版保存非 CN 地区后，低于 80 分时可在前台自动补写一次，还原即停止。真实 SIM 身份不变。"
+  "changelog": "v2.3.0 恢复 2.1.0 原版液态玻璃 Tab 栏，包括胶囊折射、按压放大、拖动形变和回弹。官方版配置页新增「自动覆盖」。核对目标卡、地区和名称后点一下即可同步地区、运营商和 SIM 卡名。未选择地区和名称时，预览目标为 JP 和 NTT docomo。主动覆盖在 80 分以上也会尝试补齐缺项，指数按实际回读显示。SIM 状态按卡槽读取，真实 SIM 身份和接入网络不变。"
 }

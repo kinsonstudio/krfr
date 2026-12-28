@@ -212,6 +212,51 @@ object CarrierConfigManager {
         return true
     }
 
+    @Synchronized
+    internal fun autoCover(context: Context, selected: SimCardInfo, target: AutoTarget): SimCardInfo {
+        check(!com.github.krfr.BuildConfig.OSS)
+        ensureShizukuReady()
+        val id = selected.subId
+        val prefs = context.getSharedPreferences(PREFS_SESSION, Context.MODE_PRIVATE)
+        fun active() {
+            if (OperationState.wasCancelled() || Thread.currentThread().isInterrupted)
+                throw InterruptedException()
+            ensureShizukuReady()
+        }
+        val before = SubscriptionLabel.read(id)
+        val result = maximizeCoverage(selected, target, read = {
+            active()
+            getSimCards(context, forceRefresh = true).singleOrNull { it.subId == id }
+        }) { step, card ->
+            active()
+            invalidateReadCaches()
+            check(getPhoneIdForSubId(context, id) == selected.slot - 1) { "SIM changed" }
+            LogStore.i("SIM ${card.slot} · $step · ${target.score(card)}/100")
+            if (step == CoverageStep.CONFIG) {
+                setCarrierConfig(context, id, target.country.lowercase(), target.name, retry = true)
+            } else {
+                try {
+                    when (step) {
+                        CoverageStep.REGION -> SubscriptionHiddenApi.notifyConfigChangedForSubId(id)
+                        CoverageStep.BRAND -> SubscriptionHiddenApi.refreshBrand(context, id, target.name)
+                        CoverageStep.LABEL -> SubscriptionLabel.reconcile(context, id, before,
+                            target.name, explicit = true)
+                        else -> Unit
+                    }
+                } catch (e: InterruptedException) {
+                    throw e
+                } catch (e: Exception) {
+                    LogStore.w("SIM ${card.slot} · $step · ${e.message}")
+                }
+                active()
+                Thread.sleep(if (step == CoverageStep.LABEL) 180L else 650L)
+            }
+        }
+        if (result.savedTarget == target.fields) prefs.edit().putBoolean("repair_$id", false).apply()
+        LogStore.i("SIM ${result.slot} · auto · ${target.score(result)}/100 · table=${result.confirmedTable}")
+        return result
+    }
+
     private fun rememberSavedOverride(
         context: Context,
         subId: Int,

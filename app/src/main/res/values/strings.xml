@@ -276,7 +276,20 @@
     <string name="tour_three">Check the result</string>
     <string name="tour_detail_one">Tap the SIM selector to switch cards. Each card keeps its own draft. This demo changes nothing.</string>
     <string name="tour_detail_two">Select a preset or enter a custom name. Tap Save to apply it to that SIM.</string>
-    <string name="tour_detail_three">Coverage compares the saved region and names with system readings. Below 80, krfr retries a saved non-CN region once. Reset stops retries. Your SIM identity stays the same.</string>
+    <string name="tour_detail_three">Check the target, then tap Auto apply to update the region, carrier and SIM label. Coverage uses system readback. Reset stops retries. SIM identity stays unchanged.</string>
     <string name="tour_oss">Coverage compares the configured region and carrier with system readings. Reset clears the override. Your SIM identity stays the same.</string>
     <string name="tour_demo">Interactive preview</string>
+    <string name="cover_auto">Auto apply</string>
+    <string name="cover_running">Applying…</string>
+    <string name="cover_goal">Target · SIM %1$d</string>
+    <string name="cover_choose">Select a non-CN region and a carrier</string>
+    <string name="cover_result">SIM %1$d · Verified coverage %2$d / 100</string>
+    <string name="cover_pending">Could not verify the target. Refresh to check.</string>
+    <string name="sim_ready">Ready</string>
+    <string name="sim_absent">Absent</string>
+    <string name="sim_pin">PIN required</string>
+    <string name="sim_puk">PUK required</string>
+    <string name="sim_locked">Network locked</string>
+    <string name="sim_wait">Not ready</string>
+    <string name="sim_io_error">SIM read error</string>
 </resources>

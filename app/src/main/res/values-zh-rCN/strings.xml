@@ -276,7 +276,20 @@
     <string name="tour_three">保存后看回读</string>
     <string name="tour_detail_one">轻点 SIM 卡选择框切换主副卡。每张卡单独保留草稿。演示不会改动配置。</string>
     <string name="tour_detail_two">选好国家码后，可选预设或输入自定义名称。轻点悬浮的「保存配置」应用到当前卡。</string>
-    <string name="tour_detail_three">覆盖指数按系统地区和名称的回读计分。保存境外地区后低于 80 分会自动补写一次。还原会停止补写，真实 SIM 身份不变。</string>
+    <string name="tour_detail_three">核对目标后点「自动覆盖」，同步地区、运营商和卡名。分数按系统回读计算，还原会停止补写。真实 SIM 身份不变。</string>
     <string name="tour_oss">覆盖指数按地区和名称的系统回读计分。还原可清除覆盖，真实 SIM 身份不变。</string>
     <string name="tour_demo">操作演示</string>
+    <string name="cover_auto">自动覆盖</string>
+    <string name="cover_running">覆盖中…</string>
+    <string name="cover_goal">覆盖目标 · SIM %1$d</string>
+    <string name="cover_choose">请选择境外地区和运营商</string>
+    <string name="cover_result">SIM %1$d · 实测覆盖指数 %2$d / 100</string>
+    <string name="cover_pending">尚未确认目标配置，请刷新核对</string>
+    <string name="sim_ready">就绪</string>
+    <string name="sim_absent">未插卡</string>
+    <string name="sim_pin">需要 PIN</string>
+    <string name="sim_puk">需要 PUK</string>
+    <string name="sim_locked">网络锁定</string>
+    <string name="sim_wait">未就绪</string>
+    <string name="sim_io_error">SIM 读取错误</string>
 </resources>

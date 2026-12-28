@@ -192,6 +192,12 @@ internal object SubscriptionHiddenApi {
         scheduleSync(context, subId, carrierName, blocking = false, useShellIdentity = false)
     }
 
+    // Supersede any delayed brand writes from the initial configuration before a final read.
+    internal fun refreshBrand(context: Context, subId: Int, name: String) {
+        scheduleSync(context, subId, name, blocking = true, useShellIdentity = false,
+            retryDelays = longArrayOf(0L))
+    }
+
     fun syncAfterRestore(context: Context, subId: Int) {
         // 还原必须阻塞做完，否则重启后角标（品牌/SPN）常残留
         scheduleSync(context, subId, carrierName = null, blocking = true, useShellIdentity = false)

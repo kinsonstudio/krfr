@@ -48,11 +48,11 @@
 | 🌐 | **三语界面** | 英文 / 简体中文 / 繁體中文，全部界面文字本地化，首次进入自动匹配系统语言 |
 | 🔄 | **检查更新** | 内置更新检测，优先走国内服务器（GitHub API 自动兜底） |
 
-> **v2.2.1** 去掉 Tab 图标重影和额外高光，还原与保存按钮改为独立悬浮胶囊。 还原后重新核对当前卡，区分已清除、待确认和失败。新增首次操作动画，可在设置中重播。 覆盖指数按已配置字段的系统回读计算。官方版保存非 CN 地区后，低于 80 分时可在前台自动补写一次，还原即停止。真实 SIM 身份不变。
+> **v2.3.0** 恢复 2.1.0 原版液态玻璃 Tab 栏，包括胶囊折射、按压放大、拖动形变和回弹。 官方版配置页新增「自动覆盖」。核对目标卡、地区和名称后点一下即可同步地区、运营商和 SIM 卡名。未选择地区和名称时，预览目标为 JP 和 NTT docomo。 主动覆盖在 80 分以上也会尝试补齐缺项，指数按实际回读显示。SIM 状态按卡槽读取，真实 SIM 身份和接入网络不变。
 
 <p align="center">
-  <img src="docs/krfr-221-config.png" width="245" alt="krfr 2.2.1 · SIM" />
-  <img src="docs/krfr-221-tour.png" width="245" alt="krfr 2.2.1 · Tour" />
+  <img src="docs/krfr-230-config.png" width="245" alt="krfr 2.3.0 · SIM" />
+  <img src="docs/krfr-230-night.png" width="245" alt="krfr 2.3.0 · Dark mode" />
 </p>
 
 ### 📱 （旧版界面）应用截图
@@ -121,7 +121,7 @@ app/src/main/java/com/github/krfr/
 
 - **Kotlin + Jetpack Compose**（Material 3）
 - **Shizuku**（`rikka.shizuku:api:13.1.5`）+ HiddenApiBypass，全程免 Root
-- 包名 `com.github.krfr` · 最新版本 **v2.2.1**
+- 包名 `com.github.krfr` · 最新版本 **v2.3.0**
 - minSdk 26 / targetSdk 35 / compileSdk 37
 
 ### 📄 许可证
