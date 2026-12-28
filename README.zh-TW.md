@@ -48,7 +48,7 @@
 | 🌐 | **三語介面** | 英文 / 简体中文 / 繁體中文，全部介面文字本地化，首次進入自動匹配系統語言 |
 | 🔄 | **檢查更新** | 內建更新檢測，優先走國內伺服器（GitHub API 自動兜底） |
 
-> **v2.4.1** 修復部分裝置尚未驗證六位配對碼，就因 TLS 簽章錯誤而配對失敗的問題。 分別提示連接埠失效、安全連線失敗、偵錯金鑰異常和逾時，減少誤判。 若曾在 2.4.0 配對，請在系統無線偵錯中取消舊的 krfr 配對，再配對一次。應用程式簽章維持不變。
+> **v2.4.2** 修復使用內建無線偵錯還原 SIM 設定後，原來的國家碼和電訊商名稱仍可能生效的問題。還原時檢查所選 SIM 的暫時與持久覆寫，連續讀取兩次確認結果。若舊值仍在，僅在卡槽和設定未變時重試一次。如果先前還原失敗，更新後請選擇對應的 SIM，再次還原設定。兩種還原情境已在 Android 16 虛擬 SIM 上驗證，實機相容性仍待確認。
 
 <p align="center">
   <img src="docs/krfr-240-wireless.png" width="245" alt="krfr 2.4.0 · Wireless debugging" />
@@ -122,7 +122,7 @@ app/src/main/java/com/github/krfr/
 - **Kotlin + Jetpack Compose**（Material 3）
 - **Shizuku**（`rikka.shizuku:api:13.1.5`）+ HiddenApiBypass，全程免 Root
 - [libadb-android 3.1.1](https://github.com/MuntashirAkon/libadb-android/tree/3.1.1) · [Wireless debugging dependencies](app/src/main/assets/wireless-notices.txt)
-- 套件名稱 `com.github.krfr` · 最新版本 **v2.4.1**
+- 套件名稱 `com.github.krfr` · 最新版本 **v2.4.2**
 - minSdk 26 / targetSdk 35 / compileSdk 37
 
 ### 📄 授權條款

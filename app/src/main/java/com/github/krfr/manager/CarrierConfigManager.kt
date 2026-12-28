@@ -266,6 +266,7 @@ object CarrierConfigManager {
     ) {
         val slot = slotIndexForSubId(context, subId)
         val edit = context.getSharedPreferences(PREFS_SESSION, Context.MODE_PRIVATE).edit()
+            .remove("reset_cc_$subId").remove("reset_name_$subId")
             .putBoolean("sub_${subId}_set", true)
             .putBoolean("repair_$subId", !retry)
             .putInt("applied_$subId", Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1))
@@ -275,10 +276,11 @@ object CarrierConfigManager {
         edit.apply()
     }
 
-    private fun clearSavedOverride(context: Context, subId: Int) {
+    private fun clearSavedOverride(context: Context, subId: Int, target: Map<String, String>) {
         val slot = slotIndexForSubId(context, subId)
         val edit = context.getSharedPreferences(PREFS_SESSION, Context.MODE_PRIVATE).edit()
             .putBoolean("repair_$subId", false)
+            .putString("reset_cc_$subId", target["国家码"]).putString("reset_name_$subId", target["运营商名称"])
             .remove("sub_${subId}_set").remove("sub_${subId}_cc").remove("sub_${subId}_name")
         if (slot != null) edit.remove("slot_${slot}_set")
         edit.apply()
@@ -458,12 +460,26 @@ object CarrierConfigManager {
         val startedAt = System.currentTimeMillis()
         ensureDeviceAccess()
         invalidateReadCaches()
-        val previous = previousName(context, subId)
-        // The user's reset cancels saved intent even if the modem cannot be read back.
-        clearSavedOverride(context, subId)
+        val prefs = context.getSharedPreferences(PREFS_SESSION, Context.MODE_PRIVATE)
         val slot = getPhoneIdForSubId(context, subId)
+        val live = slot?.let { getCurrentConfigsByDumpsys(forceRefresh = true)[it] }
+        val target = savedTarget(prefs, subId).ifEmpty {
+            CarrierReadback.normalize(mapOf("国家码" to prefs.getString("reset_cc_$subId", null).orEmpty(),
+                "运营商名称" to prefs.getString("reset_name_$subId", null).orEmpty()))
+        }.ifEmpty {
+            // 2.4.1 removed the target even on failure, but retained the applied marker.
+            if (prefs.contains("applied_$subId") && !prefs.getBoolean("repair_$subId", true))
+                live.orEmpty() else emptyMap()
+        }
+        val previous = target["运营商名称"] ?: live?.get("运营商名称")
+        // Cancel auto-repair immediately. The retry record is never consumed by boot restore.
+        clearSavedOverride(context, subId, target)
+        SubscriptionHiddenApi.cancelPendingSync(subId)
         try {
-            overrideCarrierConfig(context, subId, null)
+            if (WirelessLink.active) {
+                checkNotNull(slot) { LanguageManager.applyLocale(context).getString(R.string.readback_failed) }
+                resetWireless(context, subId, slot, target, live.orEmpty())
+            } else overrideCarrierConfig(context, subId, null)
         } catch (error: Exception) {
             if (error is InterruptedException || OperationState.wasCancelled()) throw error
             invalidateReadCaches()
@@ -475,10 +491,17 @@ object CarrierConfigManager {
                     .getString(R.string.reset_pending)))
             }
             if (actual == null || actual.isNotEmpty()) throw error
+            if (WirelessLink.active) {
+                Thread.sleep(350)
+                invalidateReadCaches()
+                if (getPhoneIdForSubId(context, subId) != slot ||
+                    getCurrentConfigsByDumpsys(forceRefresh = true)[slot]?.isEmpty() != true) throw error
+            }
             LogStore.w("SIM $subId: reset confirmed after ${error.javaClass.simpleName}")
             runCatching { SubscriptionHiddenApi.syncAfterRestore(context, subId) }
         }
         invalidateReadCaches()
+        prefs.edit().remove("reset_cc_$subId").remove("reset_name_$subId").remove("applied_$subId").apply()
         LogStore.i(LogTexts.t("config_reset", subId, System.currentTimeMillis() - startedAt))
         return try {
             verifyNames(context, subId, null, previous, null)
@@ -486,6 +509,41 @@ object CarrierConfigManager {
             LogStore.w("SIM $subId: ${e.message}")
             CarrierConfigOperationResult(listOf(LanguageManager.applyLocale(context).getString(R.string.reset_unverified)))
         }
+    }
+
+    private fun resetWireless(context: Context, id: Int, slot: Int, target: Map<String, String>,
+                              previous: Map<String, String>) {
+        val failure = LanguageManager.applyLocale(context).getString(R.string.readback_failed)
+        fun currentSlot(): Int? {
+            invalidateReadCaches()
+            return getPhoneIdForSubId(context, id)
+        }
+        fun issue(retry: Boolean) {
+            if (OperationState.wasCancelled() || Thread.currentThread().isInterrupted) throw InterruptedException()
+            check(WirelessLink.active && currentSlot() == slot) { failure }
+            val persistent = WirelessProtocol.reset(id, slot, target, retry)
+            LogStore.i("SIM ${slot + 1} · wireless reset · persistent=$persistent")
+        }
+        issue(retry = false)
+        SubscriptionHiddenApi.syncAfterRestore(context, id)
+        // The loader posts writes asynchronously. Do not mistake a transient empty table for success.
+        var emptyReads = 0
+        var retried = false
+        val started = android.os.SystemClock.elapsedRealtime()
+        do {
+            if (!WirelessLink.active) error(failure)
+            val actual = getCurrentConfigsByDumpsys(forceRefresh = true)[slot]
+            emptyReads = if (actual != null && actual.isEmpty()) emptyReads + 1 else 0
+            if (emptyReads >= 2 && currentSlot() == slot) return
+            val elapsed = android.os.SystemClock.elapsedRealtime() - started
+            if (!retried && elapsed >= 1500L && actual != null && actual.isNotEmpty()) {
+                if (!WirelessReset.mayRetry(slot, currentSlot(), previous, actual)) error(failure)
+                retried = true
+                issue(retry = true)
+            }
+            Thread.sleep(350)
+        } while (android.os.SystemClock.elapsedRealtime() - started < 7500L)
+        throw ResetPending()
     }
 
     private class ResetPending : IllegalStateException("Reset readback pending")

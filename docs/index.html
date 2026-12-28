@@ -286,11 +286,11 @@
 
   <div class="dl-card">
     <div class="dl-meta">
-      <span class="version-tag">v2.4.1</span>
+      <span class="version-tag">v2.4.2</span>
       <span class="dl-date"><span data-i18n="dl_date">Updated</span> 2026-12-28</span>
-      <span class="dl-name">krfr-v2.4.1-release.apk</span>
+      <span class="dl-name">krfr-v2.4.2-release.apk</span>
     </div>
-    <a class="dl-btn" href="krfr-v2.4.1-release.apk" download>
+    <a class="dl-btn" href="krfr-v2.4.2-release.apk" download>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5"/>
         <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
@@ -360,7 +360,15 @@
     <p class="cl-empty" id="clEmpty" hidden data-i18n="cl_no_result">No matching entries.</p>
     <div class="cl-list">
       <details class="cl-item" open>
-        <summary class="cl-head"><span class="ver">v2.4.1<em>2026-12-28</em><span class="new-badge" data-i18n="badge_new">Latest</span></span><span class="cl-caret" aria-hidden="true"></span></summary>
+        <summary class="cl-head"><span class="ver">v2.4.2<em>2026-12-28</em><span class="new-badge" data-i18n="badge_new">Latest</span></span><span class="cl-caret" aria-hidden="true"></span></summary>
+        <ul>
+          <li data-i18n="c242a">Fixed a wireless debugging reset issue that could leave the previous SIM country and carrier name in effect.</li>
+          <li data-i18n="c242b">Reset now checks both temporary and persistent overrides for the selected SIM. It reads the result twice and retries once if the slot and original values still match.</li>
+          <li data-i18n="c242c">If a previous reset failed, select the affected SIM and tap Reset again. Both reset scenarios were tested with a virtual SIM on Android 16. Results on physical devices may vary.</li>
+        </ul>
+      </details>
+      <details class="cl-item">
+        <summary class="cl-head"><span class="ver">v2.4.1<em>2026-12-28</em></span><span class="cl-caret" aria-hidden="true"></span></summary>
         <ul>
           <li data-i18n="c241a">Fixed a TLS signing error that could stop pairing before the six-digit code was checked.</li>
           <li data-i18n="c241b">krfr now distinguishes an unavailable port, a TLS error, a key error and a timeout.</li>
@@ -531,6 +539,9 @@ var I18N = {
     "cl_no_result": "No matching entries.",
     "badge_new": "Latest",
     "build_caption": "2.4.0 · Wireless debugging in light and dark mode",
+    "c242a": "Fixed a wireless debugging reset issue that could leave the previous SIM country and carrier name in effect.",
+    "c242b": "Reset now checks both temporary and persistent overrides for the selected SIM. It reads the result twice and retries once if the slot and original values still match.",
+    "c242c": "If a previous reset failed, select the affected SIM and tap Reset again. Both reset scenarios were tested with a virtual SIM on Android 16. Results on physical devices may vary.",
     "c241a": "Fixed a TLS signing error that could stop pairing before the six-digit code was checked.",
     "c241b": "krfr now distinguishes an unavailable port, a TLS error, a key error and a timeout.",
     "c241c": "If you paired with 2.4.0, forget the old krfr entry in Wireless debugging and pair once more. The app signing certificate is unchanged.",
@@ -621,6 +632,9 @@ var I18N = {
     "cl_no_result": "没有匹配的更新记录。",
     "badge_new": "最新",
     "build_caption": "2.4.0 · 内置无线调试，浅色与深色预览",
+    "c242a": "修复内置无线调试还原 SIM 配置后，原来的国家码和运营商名称仍可能生效的问题。",
+    "c242b": "还原时检查所选 SIM 的临时和持久覆盖，连续两次回读确认。若旧值仍在，仅在卡槽和配置未变时重试一次。",
+    "c242c": "如果此前还原失败，升级后请选择对应 SIM，再点一次「还原配置」。两种还原场景已在 Android 16 虚拟 SIM 上验证，真机兼容性仍待确认。",
     "c241a": "修复部分设备在校验六位配对码之前就因 TLS 签名异常而配对失败的问题。",
     "c241b": "分别提示端口失效、安全连接失败、调试密钥异常和超时，减少误判。",
     "c241c": "若已在 2.4.0 配对过，请在系统无线调试中取消旧的 krfr 配对，再配对一次。应用签名保持不变。",
@@ -711,6 +725,9 @@ var I18N = {
     "cl_no_result": "沒有符合的更新記錄。",
     "badge_new": "最新",
     "build_caption": "2.4.0 · 內建無線偵錯，淺色與深色預覽",
+    "c242a": "修復使用內建無線偵錯還原 SIM 設定後，原來的國家碼和電訊商名稱仍可能生效的問題。",
+    "c242b": "還原時檢查所選 SIM 的暫時與持久覆寫，連續讀取兩次確認結果。若舊值仍在，僅在卡槽和設定未變時重試一次。",
+    "c242c": "如果先前還原失敗，更新後請選擇對應的 SIM，再次還原設定。兩種還原情境已在 Android 16 虛擬 SIM 上驗證，實機相容性仍待確認。",
     "c241a": "修復部分裝置尚未驗證六位配對碼，就因 TLS 簽章錯誤而配對失敗的問題。",
     "c241b": "分別提示連接埠失效、安全連線失敗、偵錯金鑰異常和逾時，減少誤判。",
     "c241c": "若曾在 2.4.0 配對，請在系統無線偵錯中取消舊的 krfr 配對，再配對一次。應用程式簽章維持不變。",

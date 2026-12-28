@@ -240,6 +240,11 @@ internal object SubscriptionHiddenApi {
     private class SyncState { var generation = 0L }
     private val states = java.util.concurrent.ConcurrentHashMap<Int, SyncState>()
 
+    fun cancelPendingSync(subId: Int) {
+        val state = states.computeIfAbsent(subId) { SyncState() }
+        synchronized(state) { ++state.generation }
+    }
+
     private fun scheduleSync(
         context: Context,
         subId: Int,
