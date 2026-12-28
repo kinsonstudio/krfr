@@ -35,6 +35,7 @@ internal object SubscriptionHiddenApi {
      * name 传空串表示清除回默认。调用失败抛异常（不再静默吞掉）；写后回读验证。
      */
     fun setSimDisplayName(subId: Int, name: String?): Boolean {
+        if (WirelessLink.active) return WirelessProtocol.call(PhoneOp.LABEL, subId, { writeString(name) }) { readInt() == 1 }
         val display = name ?: ""
         val before = if (display.isBlank()) com.github.krfr.manager.CarrierConfigManager.getSimDisplayName(subId) else null
         val errors = mutableListOf<String>()
@@ -69,6 +70,7 @@ internal object SubscriptionHiddenApi {
 
     // Use the existing source priority. Unknown overloads must not rename another SIM.
     fun writeAutomaticLabel(subId: Int, display: String, source: Int) {
+        if (WirelessLink.active) return WirelessProtocol.call(PhoneOp.AUTO_LABEL, subId, { writeString(display); writeInt(source) }) { Unit }
         val service = getISub() ?: error("ISub unavailable")
         val method = service.javaClass.getMethod("setDisplayNameUsingSrc", String::class.java,
             Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
@@ -326,10 +328,16 @@ internal object SubscriptionHiddenApi {
             runCatching { Class.forName(OPLUS_TELEPHONY_INTERNAL) }.isSuccess
     }
 
-    private fun setCarrierName(context: Context, subId: Int, carrierName: String) {
+    internal fun applyWirelessBrand(subId: Int, name: String?) {
+        check(android.os.Process.myUid() == 2000)
+        if (name == null) clearCarrierName(null, subId) else setCarrierName(null, subId, name)
+    }
+
+    private fun setCarrierName(context: Context?, subId: Int, carrierName: String) {
+        if (WirelessLink.active) return WirelessProtocol.brand(subId, carrierName)
         val errors = mutableListOf<Throwable>()
 
-        if (syncShellIdentity.get() == true) {
+        if (context != null && syncShellIdentity.get() == true) {
             runCatching { setOperatorBrandOverrideViaTelephonyManager(context, subId, carrierName) }
                 .onSuccess {
                     Log.i(TAG, "setCarrierName via TelephonyManager subId=$subId name=$carrierName")
@@ -376,7 +384,7 @@ internal object SubscriptionHiddenApi {
             }
             .onFailure { errors.add(it) }
 
-        runCatching { triggerOppoSpnRefresh(context, subId) }
+        runCatching { triggerOppoSpnRefresh(subId) }
             .onSuccess {
                 if (verifyCarrierName(subId, carrierName)) {
                     Log.i(TAG, "carrierName refreshed via OplusFeatureCache subId=$subId name=$carrierName")
@@ -401,10 +409,11 @@ internal object SubscriptionHiddenApi {
         throw errors.lastOrNull() ?: IllegalStateException("all carrier name sync paths failed")
     }
 
-    private fun clearCarrierName(context: Context, subId: Int) {
+    private fun clearCarrierName(context: Context?, subId: Int) {
+        if (WirelessLink.active) return WirelessProtocol.brand(subId, null)
         val errors = mutableListOf<Throwable>()
 
-        if (syncShellIdentity.get() == true) {
+        if (context != null && syncShellIdentity.get() == true) {
             runCatching { setOperatorBrandOverrideViaTelephonyManager(context, subId, null) }
                 .onSuccess {
                     Log.i(TAG, "cleared carrier name via TelephonyManager subId=$subId")
@@ -442,7 +451,7 @@ internal object SubscriptionHiddenApi {
             }
             .onFailure { errors.add(it) }
 
-        runCatching { triggerOppoSpnRefresh(context, subId) }
+        runCatching { triggerOppoSpnRefresh(subId) }
             .onSuccess {
                 Log.i(TAG, "refreshed carrier name after clear subId=$subId")
                 return
@@ -567,7 +576,7 @@ internal object SubscriptionHiddenApi {
     }
 
     private fun wrapBinder(binder: IBinder): IBinder {
-        return if (syncShellIdentity.get() == true) binder else ShizukuBinderWrapper(binder)
+        return if (android.os.Process.myUid() == 2000 || syncShellIdentity.get() == true) binder else ShizukuBinderWrapper(binder)
     }
 
     private fun getIOplusTelephonyInternalExt(): Any? {
@@ -603,7 +612,7 @@ internal object SubscriptionHiddenApi {
         }.getOrNull()
     }
 
-    private fun triggerOppoSpnRefresh(context: Context, subId: Int) {
+    private fun triggerOppoSpnRefresh(subId: Int) {
         val phoneId = getPhoneIdForSubId(subId)
         val feature = getOplusCarrierNameOverride()
             ?: throw IllegalStateException("OplusCarrierNameOverride unavailable")
@@ -703,6 +712,7 @@ internal object SubscriptionHiddenApi {
     }
 
     internal fun readOperatorBrand(subId: Int): String? {
+        if (WirelessLink.active) return WirelessProtocol.call(PhoneOp.BRAND, subId) { readString() }
         return runCatching {
             val iTelephony = getITelephony() ?: return null
             val method = findInterfaceMethods(ITELEPHONY, methodName = "getOperatorBrandOverride")
@@ -728,6 +738,7 @@ internal object SubscriptionHiddenApi {
     }
 
     internal fun getActiveSubscriptionInfo(subId: Int): Any? {
+        if (WirelessLink.active) return WirelessProtocol.sim(subId)
         val iSub = getISub() ?: return null
         val method = iSub.javaClass.methods.firstOrNull { candidate ->
             candidate.name == "getActiveSubscriptionInfo" &&
@@ -760,6 +771,7 @@ internal object SubscriptionHiddenApi {
     }
 
     fun notifyConfigChangedForSubId(subId: Int) {
+        if (WirelessLink.active) return WirelessProtocol.call(PhoneOp.NOTIFY, subId) { Unit }
         val loader = TelephonyHiddenApi.getCarrierConfigLoaderOrNull()
             ?: throw IllegalStateException("CarrierConfigLoader unavailable")
         val method = loader.javaClass.getMethod(

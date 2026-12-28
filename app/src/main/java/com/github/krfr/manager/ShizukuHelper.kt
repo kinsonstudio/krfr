@@ -12,7 +12,7 @@ object ShizukuHelper {
     )
 
     fun isBinderAvailable(): Boolean {
-        return runCatching { Shizuku.getBinder() != null }.getOrDefault(false)
+        return runCatching { Shizuku.pingBinder() }.getOrDefault(false)
     }
 
     fun hasPermission(): Boolean {
@@ -24,7 +24,7 @@ object ShizukuHelper {
 
     fun isInstalled(context: Context): Boolean {
         return SHIZUKU_PACKAGES.any { pkg ->
-            context.packageManager.getLaunchIntentForPackage(pkg) != null
+            runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.isSuccess
         }
     }
 

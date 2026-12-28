@@ -2,7 +2,7 @@
 
 # 📶 krfr
 
-### SIM 卡國家碼與電訊商配置工具 · 免 Root · 由 Shizuku 驅動
+### SIM 卡國家碼與電訊商配置工具 · 免 Root · Shizuku 或內建無線偵錯
 
 <img src="docs/krfr-icon-preview.png" width="96" alt="krfr logo" />
 
@@ -39,7 +39,7 @@
 | | 功能 | 說明 |
 |---|---|---|
 | 🧰 | **TikTok 工具箱** | 官方版設定頁左上角新增 TikTok 工具箱，手動檢查網路登入、DNS、HTTPS 和網頁回應。 檢查網頁連線，開啟 TikTok 應用程式資訊。可存取網頁不代表影片一定能播放。 |
-| 🌍 | **國家碼修改** | 經 Shizuku 修改 SIM 卡國家 ISO 碼與電訊商名稱，雙卡獨立覆蓋，支援自訂值 |
+| 🌍 | **國家碼修改** | 修改 SIM 卡國家 ISO 碼與電訊商名稱，雙卡獨立覆蓋，支援自訂值 |
 | 📡 | **SIM 實時狀態** | 每張卡的網絡類型、訊號強度、MCC/MNC、國家/地區、漫遊狀態、ICCID（脫敏）實時可查 |
 | ⚡ | **快捷方案** | 18 個常用「國家碼 + 電訊商」組合，選定 SIM 一鍵套用 |
 | 💾 | **備份與還原** | 當前所有卡槽的覆蓋配置匯出為 JSON，換機 / 重裝後一鍵還原 |
@@ -48,11 +48,11 @@
 | 🌐 | **三語介面** | 英文 / 简体中文 / 繁體中文，全部介面文字本地化，首次進入自動匹配系統語言 |
 | 🔄 | **檢查更新** | 內建更新檢測，優先走國內伺服器（GitHub API 自動兜底） |
 
-> **v2.3.0** 還原 2.1.0 原版液態玻璃分頁列，包括膠囊折射、按壓放大、拖曳形變與回彈。 官方版設定頁新增「自動覆蓋」。核對目標卡、地區和名稱後，點一下即可同步地區、電訊商和 SIM 卡名。未選擇地區與名稱時，預覽目標為 JP 和 NTT docomo。 主動覆蓋在 80 分以上也會嘗試補齊缺項，指數依實際讀取結果顯示。SIM 狀態依卡槽讀取，實際 SIM 身分與連線網路不變。
+> **v2.4.0** Android 11 以上新增內建無線偵錯。優先使用 Shizuku，未安裝或拒絕授權時直接進入本機配對頁。 連線後檢查 SIM 設定服務，儲存和還原會再次讀取確認。無線配對及各廠牌 SIM 讀寫仍待實機驗證。
 
 <p align="center">
-  <img src="docs/krfr-230-config.png" width="245" alt="krfr 2.3.0 · SIM" />
-  <img src="docs/krfr-230-night.png" width="245" alt="krfr 2.3.0 · Dark mode" />
+  <img src="docs/krfr-240-wireless.png" width="245" alt="krfr 2.4.0 · Wireless debugging" />
+  <img src="docs/krfr-240-dark.png" width="245" alt="krfr 2.4.0 · Dark mode" />
 </p>
 
 ### 📱 （舊版介面）應用截圖
@@ -69,11 +69,11 @@
 
 ### 🚀 快速開始
 
-1. 安裝並啟動 **[Shizuku](https://github.com/RikkaApps/Shizuku)**（無線調試或 ADB 方式啟用）
-2. 下載安裝 krfr APK（需允許「安裝未知來源應用」）
-3. 開啟 krfr，選擇語言（自動匹配系統語言，預設英文），按引導完成 Shizuku 授權
-4. 選擇 SIM 卡 → 修改國家碼 / 電訊商 → 儲存
-5. 重新啟動手機或等待配置生效
+1. 安裝 krfr。若已安裝 Shizuku，請先啟動並依提示授權。Android 8–10 需要 Shizuku。
+2. Android 11 以上可直接使用內建無線偵錯。連上可信任的 Wi-Fi，點選「開始尋找本機」並允許通知。
+3. 在開發人員選項啟用「無線偵錯」，選擇「使用配對碼配對裝置」，在 krfr 通知中輸入系統顯示的六位配對碼。
+4. 若未自動找到裝置，請分割畫面保留配對視窗，手動輸入視窗中的連接埠及配對碼。已配對時，請使用無線偵錯首頁的連線埠重新連線。
+5. 連線後選擇 SIM 卡，儲存後核對讀取結果。如需撤銷偵錯權限，請在系統的已配對裝置中取消 krfr 配對。
 
 ### 🧩 版本說明
 
@@ -121,7 +121,8 @@ app/src/main/java/com/github/krfr/
 
 - **Kotlin + Jetpack Compose**（Material 3）
 - **Shizuku**（`rikka.shizuku:api:13.1.5`）+ HiddenApiBypass，全程免 Root
-- 套件名稱 `com.github.krfr` · 最新版本 **v2.3.0**
+- [libadb-android 3.1.1](https://github.com/MuntashirAkon/libadb-android/tree/3.1.1) · [Wireless debugging dependencies](app/src/main/assets/wireless-notices.txt)
+- 套件名稱 `com.github.krfr` · 最新版本 **v2.4.0**
 - minSdk 26 / targetSdk 35 / compileSdk 37
 
 ### 📄 授權條款

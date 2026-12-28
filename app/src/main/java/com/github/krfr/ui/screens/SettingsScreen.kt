@@ -182,6 +182,13 @@ fun SettingsScreen(
                 Text(if (BuildConfig.OSS) "KinsonStudio  /  OSS" else "KinsonStudio  /  Android",
                     style = MaterialTheme.typography.bodySmall)
             }
+            val wireless by com.github.krfr.manager.WirelessLink.connected.collectAsState()
+            if (wireless) {
+                TextButton(onClick = { com.github.krfr.manager.WirelessLink.disconnect() },
+                    modifier = Modifier.fillMaxWidth(), enabled = !isBusy && !OperationState.isRunning()) {
+                    Text(stringResource(R.string.wifi_disconnect))
+                }
+            }
             if (!BuildConfig.OSS) {
             SectionLabel(stringResource(R.string.sec_config_data))
             GlassSurface(

@@ -53,7 +53,7 @@
     <string name="export_failed">Export failed: %1$s</string>
     <string name="export_logs">Export logs</string>
     <string name="feature_1">Single APK, no root required</string>
-    <string name="feature_2">Read/write carrier config via Shizuku</string>
+    <string name="feature_2">Read and write carrier settings via Shizuku or wireless debugging</string>
     <string name="feature_3">Independent override per SIM, one-tap reset</string>
     <string name="feature_4">SIM status · Quick presets · Config backup</string>
     <string name="features">Features</string>
@@ -89,7 +89,7 @@
     <string name="no_running_task">No task is running now</string>
     <string name="no_sim">No usable SIM detected</string>
     <string name="no_sim_personalize">No SIM card available</string>
-    <string name="no_sim_shizuku">No usable SIM detected. Make sure Shizuku is granted.</string>
+    <string name="no_sim_shizuku">No usable SIM detected. Check authorization or wireless debugging.</string>
     <string name="open_shizuku">Open Shizuku</string>
     <string name="open_source">Open Source</string>
     <string name="operation_cancelled">Operation cancelled</string>
@@ -261,7 +261,7 @@
     <string name="tt_http_tip">The website returned an error. Try again later or check TikTok support.</string>
     <string name="tt_help">TikTok troubleshooting guide</string>
     <string name="tt_changed">Network changed. Check again.</string>
-    <string name="tt_sim_read_error">SIM information unavailable. Check Shizuku and device compatibility.</string>
+    <string name="tt_sim_read_error">Cannot read SIM information. Check access, connection and device compatibility.</string>
     <string name="reset_pending">Reset sent. Refresh to check the result.</string>
     <string name="coverage_index">Coverage</string>
     <string name="auto_repair">SIM %1$d · Checking coverage…</string>

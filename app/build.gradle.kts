@@ -17,8 +17,8 @@ android {
         applicationId = "com.github.krfr"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
-        versionName = "2.3.0"
+        versionCode = 17
+        versionName = "2.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -96,6 +96,9 @@ dependencies {
 
     // 小米官方开源 MIUI 组件（Apache-2.0）
     implementation("top.yukonga.miuix.kmp:miuix-ui:0.9.0")
+
+    // On-device Android 11+ wireless debugging. Use the platform TLS provider.
+    implementation("com.github.MuntashirAkon:libadb-android:3.1.1")
 
     // Shizuku
     implementation("dev.rikka.shizuku:api:13.1.5")

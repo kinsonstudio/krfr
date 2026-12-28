@@ -1,0 +1,168 @@
+package com.github.krfr.manager
+
+import android.os.Parcel
+import android.os.Process
+import android.telephony.CarrierConfigManager as Keys
+import android.telephony.SubscriptionInfo
+import android.util.Base64
+import org.lsposed.hiddenapibypass.HiddenApiBypass
+import java.io.FileDescriptor
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import kotlin.system.exitProcess
+
+/** Same APK, same device. The worker has no listening socket, Binder service or command interpreter. */
+internal enum class PhoneOp {
+    CHECK, ISUB, ISUB_FALLBACK, CARRIERS, OVERRIDES, CONFIG, OVERRIDE, SIM, LABEL, AUTO_LABEL, BRAND, SET_BRAND, NOTIFY, NETWORK, SIGNAL
+}
+
+internal object WirelessProtocol {
+    const val PREFIX = "krfr1 "
+    const val MAX_LINE = 12 * 1024 * 1024
+
+    fun encode(write: Parcel.() -> Unit): String {
+        val parcel = Parcel.obtain()
+        try {
+            parcel.write()
+            require(parcel.dataSize() <= 8 * 1024 * 1024)
+            return PREFIX + Base64.encodeToString(parcel.marshall(), Base64.NO_WRAP)
+        } finally {
+            parcel.recycle()
+        }
+    }
+
+    fun <T> decode(line: String, read: Parcel.() -> T): T {
+        require(line.startsWith(PREFIX) && line.length <= MAX_LINE)
+        val bytes = Base64.decode(line.substring(PREFIX.length), Base64.NO_WRAP)
+        val parcel = Parcel.obtain()
+        try {
+            parcel.unmarshall(bytes, 0, bytes.size)
+            parcel.setDataPosition(0)
+            return parcel.read()
+        } finally {
+            parcel.recycle()
+        }
+    }
+
+    fun <T> call(op: PhoneOp, id: Int, write: Parcel.() -> Unit = {}, read: Parcel.() -> T): T {
+        val request = encode { writeInt(op.ordinal); writeInt(id); write() }
+        return decode(WirelessLink.exchange(request)) {
+            check(readInt() == 1) { "Wireless $op: ${readString()}" }
+            read()
+        }
+    }
+
+    fun dump(service: String, fallback: Boolean = false): String {
+        val op = when (service) {
+            "isub" -> if (fallback) PhoneOp.ISUB_FALLBACK else PhoneOp.ISUB
+            "carrier_config" -> PhoneOp.CARRIERS
+            else -> error("Unknown report")
+        }
+        return call(op, 0) { readString().orEmpty() }
+    }
+
+    // Keep multi-megabyte carrier reports in the worker, returning just the verified fields.
+    fun overrides(): Map<Int, Map<String, String>> = call(PhoneOp.OVERRIDES, 0) {
+        buildMap {
+            repeat(readInt().also { require(it in 0..32) }) {
+                val slot = readInt()
+                put(slot, buildMap {
+                    readString()?.let { put("国家码", it) }
+                    readString()?.let { put("运营商名称", it) }
+                })
+            }
+        }
+    }
+
+    fun sim(id: Int): SubscriptionInfo? = call(PhoneOp.SIM, id) { readTypedObject(SubscriptionInfo.CREATOR) }
+    fun brand(id: Int, name: String?) = call(PhoneOp.SET_BRAND, id, { writeString(name) }) { Unit }
+}
+
+internal object WirelessWorker {
+    private val allowed = setOf(Keys.KEY_SIM_COUNTRY_ISO_OVERRIDE_STRING, Keys.KEY_CARRIER_NAME_OVERRIDE_BOOL,
+        Keys.KEY_CARRIER_NAME_STRING, Keys.KEY_FORCE_HOME_NETWORK_BOOL, CarrierReadback.RESOLVER,
+        CarrierReadback.DISPLAY_CONDITION)
+
+    @JvmStatic
+    fun main(args: Array<String>) {
+        check(Process.myUid() == 2000)
+        if (android.os.Looper.myLooper() == null) android.os.Looper.prepare()
+        HiddenApiBypass.addHiddenApiExemptions("L")
+        val input = FileInputStream(FileDescriptor.`in`).bufferedReader()
+        val output = FileOutputStream(FileDescriptor.out).bufferedWriter()
+        try {
+            while (true) {
+                val line = input.readLine() ?: break
+                if (line.length > WirelessProtocol.MAX_LINE) break
+                val response = runCatching { respond(line) }.getOrElse { failure ->
+                    WirelessProtocol.encode {
+                        writeInt(0)
+                        writeString(TelephonyHiddenApi.unwrapCause(failure).javaClass.simpleName)
+                    }
+                }
+                output.write(response)
+                output.newLine()
+                output.flush()
+            }
+        } finally {
+            exitProcess(0)
+        }
+    }
+
+    private fun report(service: String): String {
+        require(service == "isub" || service == "carrier_config")
+        val process = ProcessBuilder("/system/bin/dumpsys", "-t", "4", service).start()
+        return try {
+            process.inputStream.bufferedReader().use { it.readText() }.also { check(process.waitFor() == 0) }
+        } finally {
+            process.destroy()
+        }
+    }
+
+    internal fun respond(line: String) = WirelessProtocol.decode(line) {
+        val request = this
+        val op = PhoneOp.entries[readInt()]
+        val id = readInt()
+        require(id >= 0)
+        WirelessProtocol.encode {
+            writeInt(1)
+            when (op) {
+                PhoneOp.CHECK -> {
+                    check(TelephonyHiddenApi.getCarrierConfigLoaderOrNull() != null)
+                    writeInt(Process.myUid())
+                }
+                PhoneOp.ISUB -> writeString(TelephonyDump.read("isub"))
+                PhoneOp.ISUB_FALLBACK -> writeString(report("isub"))
+                PhoneOp.CARRIERS -> writeString(report("carrier_config"))
+                PhoneOp.OVERRIDES -> {
+                    val slots = runCatching { CarrierReadback.overrides(TelephonyDump.read("carrier_config")) }
+                        .getOrNull()?.takeIf { it.isNotEmpty() } ?: CarrierReadback.overrides(report("carrier_config"))
+                    writeInt(slots.size)
+                    slots.forEach { (slot, values) ->
+                        writeInt(slot)
+                        writeString(values["国家码"])
+                        writeString(values["运营商名称"])
+                    }
+                }
+                PhoneOp.SIM -> writeTypedObject(SubscriptionHiddenApi.getActiveSubscriptionInfo(id) as? SubscriptionInfo, 0)
+                PhoneOp.CONFIG -> writePersistableBundle(TelephonyHiddenApi.getConfigForSubId(id))
+                PhoneOp.OVERRIDE -> {
+                    val config = request.readPersistableBundle()
+                    require(config == null || allowed.containsAll(config.keySet()))
+                    TelephonyHiddenApi.overrideConfig(id, config, false)
+                }
+                PhoneOp.LABEL -> writeInt(if (SubscriptionHiddenApi.setSimDisplayName(id, request.readString())) 1 else 0)
+                PhoneOp.AUTO_LABEL -> SubscriptionHiddenApi.writeAutomaticLabel(id, requireNotNull(request.readString()), request.readInt())
+                PhoneOp.BRAND -> writeString(SubscriptionHiddenApi.readOperatorBrand(id))
+                PhoneOp.SET_BRAND -> SubscriptionHiddenApi.applyWirelessBrand(id, request.readString())
+                PhoneOp.NOTIFY -> SubscriptionHiddenApi.notifyConfigChangedForSubId(id)
+                PhoneOp.NETWORK -> writeString(SimStatusReader.readNetworkType(id))
+                PhoneOp.SIGNAL -> {
+                    val (level, dbm) = SimStatusReader.readSignal(id)
+                    writeInt(level)
+                    writeInt(dbm)
+                }
+            }
+        }
+    }
+}

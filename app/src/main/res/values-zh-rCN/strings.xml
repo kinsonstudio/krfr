@@ -53,7 +53,7 @@
     <string name="export_failed">导出失败：%1$s</string>
     <string name="export_logs">导出日志</string>
     <string name="feature_1">单 APK 安装，无需 Root</string>
-    <string name="feature_2">经 Shizuku 读写运营商配置</string>
+    <string name="feature_2">通过 Shizuku 或无线调试读写运营商配置</string>
     <string name="feature_3">双卡分别覆盖，可一键还原</string>
     <string name="feature_4">SIM 状态查看 · 快捷方案 · 配置备份</string>
     <string name="features">功能</string>
@@ -89,7 +89,7 @@
     <string name="no_running_task">当前没有运行中的任务</string>
     <string name="no_sim">未检测到可用 SIM 卡</string>
     <string name="no_sim_personalize">暂无可用 SIM 卡</string>
-    <string name="no_sim_shizuku">未检测到可用 SIM 卡，请确认 Shizuku 已授权</string>
+    <string name="no_sim_shizuku">未检测到可用 SIM 卡，请检查系统授权或无线调试连接</string>
     <string name="open_shizuku">打开 Shizuku</string>
     <string name="open_source">开源</string>
     <string name="operation_cancelled">操作已被强制终止</string>
@@ -261,7 +261,7 @@
     <string name="tt_http_tip">网站返回了错误，请稍后再试或联系 TikTok 支持。</string>
     <string name="tt_help">TikTok 官方排查指南</string>
     <string name="tt_changed">网络已切换，请重新检测。</string>
-    <string name="tt_sim_read_error">无法读取 SIM 信息，请检查 Shizuku 授权及系统兼容性。</string>
+    <string name="tt_sim_read_error">无法读取 SIM 信息，请检查授权、连接及系统兼容性。</string>
     <string name="reset_pending">已提交还原，暂时无法回读，请刷新确认</string>
     <string name="coverage_index">覆盖指数</string>
     <string name="auto_repair">SIM %1$d · 正在复核覆盖指数</string>

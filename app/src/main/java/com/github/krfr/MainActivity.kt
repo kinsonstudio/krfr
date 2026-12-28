@@ -3,6 +3,13 @@ package com.github.krfr
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.Build
+import androidx.compose.runtime.collectAsState
+import com.github.krfr.manager.AccessRoute
+import com.github.krfr.manager.WirelessLink
+import com.github.krfr.manager.WirelessPolicy
+import com.github.krfr.manager.WirelessService
+import com.github.krfr.ui.screens.WirelessScreen
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -43,7 +50,9 @@ import org.lsposed.hiddenapibypass.HiddenApiBypass
 import rikka.shizuku.Shizuku
 
 class MainActivity : ComponentActivity() {
-    private var isShizukuReady by mutableStateOf(false)
+    private var route by mutableStateOf(AccessRoute.SHIZUKU)
+    private val accessPrefs by lazy { WirelessService.prefs(this) }
+    private var wirelessChosen = false
     private var shizukuBlockReason by mutableStateOf(ShizukuBlockReason.SERVICE_NOT_RUNNING)
     private var showAbout by mutableStateOf(false)
     private var themeMode by mutableStateOf(ThemeMode.SYSTEM)
@@ -60,11 +69,14 @@ class MainActivity : ComponentActivity() {
     private val permissionListener =
         Shizuku.OnRequestPermissionResultListener { _, grantResult ->
             runOnUiThread {
+                val denied = grantResult != PackageManager.PERMISSION_GRANTED
+                accessPrefs.edit().putBoolean("declined", denied).apply()
+                wirelessChosen = denied
                 updateShizukuStatus()
                 if (grantResult != PackageManager.PERMISSION_GRANTED) {
                     Toast.makeText(this, getString(R.string.shizuku_permission_denied), Toast.LENGTH_LONG).show()
                 } else {
-                    triggerSyncWhenShizukuReady()
+                    triggerSyncWhenReady()
                 }
             }
         }
@@ -73,7 +85,7 @@ class MainActivity : ComponentActivity() {
         runOnUiThread {
             updateShizukuStatus()
             requestShizukuPermissionAutomatically()
-            triggerSyncWhenShizukuReady()
+            triggerSyncWhenReady()
         }
     }
 
@@ -94,6 +106,7 @@ class MainActivity : ComponentActivity() {
         HiddenApiBypass.addHiddenApiExemptions("L")
         HiddenApiBypass.addHiddenApiExemptions("I")
 
+        wirelessChosen = savedInstanceState?.getBoolean("wirelessChosen") == true || WirelessService.progress.value.searching
         themeMode = SettingsStore.readThemeMode(this)
         themeStyle = if (BuildConfig.OSS) ThemeStyle.PAPER_GREEN else SettingsStore.readThemeStyle(this)
         // 开源版：界面固定为原生风格（不提供液态玻璃），并提示前往官方版
@@ -112,10 +125,15 @@ class MainActivity : ComponentActivity() {
 
         updateShizukuStatus()
         requestShizukuPermissionAutomatically()
-        triggerSyncWhenShizukuReady()
+        triggerSyncWhenReady()
 
         val tourPrefs = getSharedPreferences("krfr_settings", Context.MODE_PRIVATE)
         setContent {
+            val connected by WirelessLink.connected.collectAsState()
+            LaunchedEffect(connected) {
+                updateShizukuStatus()
+                if (connected) triggerSyncWhenReady()
+            }
             var showTour by remember { mutableStateOf(!tourPrefs.getBoolean("tour_seen_221", false)) }
             KrfrTheme(themeMode = themeMode, themeStyle = themeStyle, uiStyle = uiStyle) {
                 val darkSurface = isDarkSurface()
@@ -134,7 +152,7 @@ class MainActivity : ComponentActivity() {
                     dark = darkSurface
                 ) {
                 Box(modifier = Modifier.graphicsLayer { alpha = contentAlpha.value }) {
-                if (showAbout || !isShizukuReady || appLang == null) {
+                if (showAbout || route != AccessRoute.READY || appLang == null) {
                     // 独立页面：铺一层可被玻璃采样的场景背景
                     GlassScene(
                         style = themeStyle,
@@ -143,7 +161,21 @@ class MainActivity : ComponentActivity() {
                     ) {
                         when {
                             showAbout -> AboutScreen(onBack = { showAbout = false })
-                            !isShizukuReady -> ShizukuNotReadyScreen(
+                            route == AccessRoute.WIRELESS -> WirelessScreen(
+                                canSwitch = shizukuBlockReason != ShizukuBlockReason.NOT_INSTALLED,
+                                onSwitch = {
+                                    WirelessService.stop()
+                                    wirelessChosen = false
+                                    accessPrefs.edit().remove("declined").apply()
+                                    updateShizukuStatus()
+                                    requestShizukuPermissionAutomatically()
+                                }
+                            )
+                            route == AccessRoute.SHIZUKU -> ShizukuNotReadyScreen(
+                                onWireless = {
+                                    wirelessChosen = true
+                                    updateShizukuStatus()
+                                },
                                 reason = shizukuBlockReason,
                                 onRequestPermission = { requestShizukuPermission() }
                             )
@@ -197,7 +229,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         updateShizukuStatus()
-        triggerSyncWhenShizukuReady()
+        triggerSyncWhenReady()
     }
 
     private fun requestShizukuPermission() {
@@ -211,7 +243,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestShizukuPermissionAutomatically() {
-        if (autoPermissionRequestAttempted || ShizukuHelper.hasPermission()) return
+        if (autoPermissionRequestAttempted || route != AccessRoute.SHIZUKU || ShizukuHelper.hasPermission()) return
         if (ShizukuHelper.isBinderAvailable()) {
             autoPermissionRequestAttempted = true
             ShizukuHelper.requestPermissionIfNeeded()
@@ -219,15 +251,28 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updateShizukuStatus() {
-        isShizukuReady = ShizukuHelper.hasPermission()
-        if (!isShizukuReady) {
+        val granted = ShizukuHelper.hasPermission()
+        if (granted) {
+            wirelessChosen = false
+            WirelessService.stop()
+            WirelessLink.disconnect()
+            if (accessPrefs.contains("declined")) accessPrefs.edit().remove("declined").apply()
+        } else {
             shizukuBlockReason = resolveShizukuBlockReason(this)
         }
+        route = WirelessPolicy.route(Build.VERSION.SDK_INT,
+            shizukuBlockReason != ShizukuBlockReason.NOT_INSTALLED, granted, WirelessLink.connected.value,
+            accessPrefs.getBoolean("declined", false), wirelessChosen)
     }
 
-    /** Shizuku 连上后：若本开机尚未清理，则清成无覆盖默认状态。 */
-    private fun triggerSyncWhenShizukuReady() {
-        if (!ShizukuHelper.hasPermission() || syncTriggered) {
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("wirelessChosen", wirelessChosen)
+        super.onSaveInstanceState(outState)
+    }
+
+    /** 系统服务连上后：本次开机首次连接时恢复已保存的覆盖。 */
+    private fun triggerSyncWhenReady() {
+        if (route != AccessRoute.READY || syncTriggered) {
             return
         }
         syncTriggered = true

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>krfr · SIM Card MCC/MNC &amp; Carrier Config Tool</title>
-<meta name="description" content="krfr - open-source SIM card MCC/MNC & carrier configuration tool, powered by Shizuku, no root required, per-SIM independent config. Made by KinsonStudio.">
+<meta name="description" content="krfr - open-source SIM card MCC/MNC & carrier configuration tool, Shizuku or wireless debugging, no root required, per-SIM independent config. Made by KinsonStudio.">
 <style>
   :root {
     --brand: #0A7AFF; --brand2: #4FA8FF; --ink: #0B1220; --ink-soft: #4E5F75; --muted: #5B6B80;
@@ -271,7 +271,7 @@
         <div class="brand-sub" data-i18n="brand_sub">SIM Card MCC/MNC · Carrier Configuration Tool</div>
       </div>
     </div>
-    <div class="slogan" data-i18n="slogan">Change SIM card country code &amp; carrier override without root — powered by Shizuku, per-SIM independent config, one-tap backup &amp; restore.</div>
+    <div class="slogan" data-i18n="slogan">Configure the SIM region and carrier name for each SIM without root. Use Shizuku or pair on this device with wireless debugging.</div>
   </div>
 </header>
 
@@ -286,11 +286,11 @@
 
   <div class="dl-card">
     <div class="dl-meta">
-      <span class="version-tag">v2.3.0</span>
+      <span class="version-tag">v2.4.0</span>
       <span class="dl-date"><span data-i18n="dl_date">Updated</span> 2026-12-28</span>
-      <span class="dl-name">krfr-v2.3.0-release.apk</span>
+      <span class="dl-name">krfr-v2.4.0-release.apk</span>
     </div>
-    <a class="dl-btn" href="krfr-v2.3.0-release.apk" download>
+    <a class="dl-btn" href="krfr-v2.4.0-release.apk" download>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5"/>
         <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
@@ -305,10 +305,10 @@
   </div>
 
   <div class="build-preview">
-    <img src="krfr-230-config.png" width="824" style="height:auto" alt="krfr 2.3.0 · SIM">
-    <img src="krfr-230-night.png" width="824" style="height:auto" alt="krfr 2.3.0 · Dark mode">
+    <img src="krfr-240-wireless.png" width="824" style="height:auto" alt="krfr 2.4.0 · Wireless debugging">
+    <img src="krfr-240-dark.png" width="824" style="height:auto" alt="krfr 2.4.0 · Dark mode">
   </div>
-  <p class="build-caption" data-i18n="build_caption">2.3.0 · Configuration in light and dark mode. Sample data, navigation omitted.</p>
+  <p class="build-caption" data-i18n="build_caption">2.4.0 · Wireless debugging in light and dark mode</p>
   <details class="previous"><summary data-i18n="previous">Earlier screenshots and demo</summary>
   <section class="demo-card" id="demo">
     <div class="demo-head">
@@ -346,7 +346,7 @@
       <div class="feature"><b data-i18n="f5_t">Personalize</b><span data-i18n="f5_d">4 color themes, light/dark mode, custom background image, edit SIM display name.</span></div>
       <div class="feature"><b data-i18n="f6_t">Trilingual UI</b><span data-i18n="f6_d">English (default) / 简体中文 / 繁體中文, language picked on first launch.</span></div>
       <div class="feature"><b data-i18n="f7_t">Runtime Log</b><span data-i18n="f7_d">Every operation logged — view, copy, export, easy to troubleshoot.</span></div>
-      <div class="feature"><b data-i18n="f8_t">No Root · Shizuku</b><span data-i18n="f8_d">Powered by Shizuku, no root needed, safe and clean.</span></div>
+      <div class="feature"><b data-i18n="f8_t">Two ways to connect</b><span data-i18n="f8_d">krfr tries Shizuku first. Android 11 and later also support built-in wireless debugging.</span></div>
     </div>
   </section>
 
@@ -360,7 +360,15 @@
     <p class="cl-empty" id="clEmpty" hidden data-i18n="cl_no_result">No matching entries.</p>
     <div class="cl-list">
       <details class="cl-item" open>
-        <summary class="cl-head"><span class="ver">v2.3.0<em>2026-12-28</em><span class="new-badge" data-i18n="badge_new">Latest</span></span><span class="cl-caret" aria-hidden="true"></span></summary>
+        <summary class="cl-head"><span class="ver">v2.4.0<em>2026-12-28</em><span class="new-badge" data-i18n="badge_new">Latest</span></span><span class="cl-caret" aria-hidden="true"></span></summary>
+        <ul>
+          <li data-i18n="c240a">On Android 11 or later, krfr opens built-in wireless debugging if Shizuku is missing or you decline permission. Existing Shizuku grants take priority.</li>
+          <li data-i18n="c240b">Enter the six-digit code in the krfr notification. If discovery fails, enter the pairing port and code in split screen. Paired phones can reconnect using the connection port.</li>
+          <li data-i18n="c240c">krfr checks the SIM configuration service after connecting. Physical-device pairing and vendor-specific SIM updates still need testing.</li>
+        </ul>
+      </details>
+      <details class="cl-item">
+        <summary class="cl-head"><span class="ver">v2.3.0<em>2026-12-28</em></span><span class="cl-caret" aria-hidden="true"></span></summary>
         <ul>
           <li data-i18n="c230a">Restored the v2.1.0 liquid glass tab bar with its original lens, press magnification, drag and spring motion.</li>
           <li data-i18n="c230b">Auto apply in the official build uses the target shown for the selected SIM. With no region or carrier selected it offers JP and NTT docomo. Tap to apply the region, carrier and SIM label.</li>
@@ -461,7 +469,7 @@
     <h2 data-i18n="sec_notice">Usage Notes</h2>
     <div class="notice">
       <ul>
-        <li data-i18n="n1"><b>Shizuku</b> must be installed &amp; authorized (rootless authorization).</li>
+        <li data-i18n="n1">Android 8–10 requires Shizuku. For wireless debugging, use trusted Wi-Fi. To revoke access, forget krfr in the system pairing list.</li>
         <li data-i18n="n2">Changing MCC/MNC &amp; carrier override only affects region detection in some apps — use as needed.</li>
         <li data-i18n="n3">For learning &amp; research only; do not use for unlawful purposes.</li>
         <li data-i18n="n4">Open source: made by <b>KinsonStudio</b> · based on Nrfr, licensed under Apache-2.0.</li>
@@ -481,7 +489,7 @@
 var I18N = {
   "en": {
     "brand_sub": "SIM Card MCC/MNC · Carrier Configuration Tool",
-    "slogan": "Change SIM card country code & carrier override without root — powered by Shizuku, per-SIM independent config, one-tap backup & restore.",
+    "slogan": "Configure the SIM region and carrier name for each SIM without root. Use Shizuku or pair on this device with wireless debugging.",
     "dl_date": "Updated",
     "dl_btn": "Download Latest APK",
     "dl_note": "Slow download? Get a mirror from",
@@ -504,8 +512,8 @@ var I18N = {
     "f6_d": "English (default) / 简体中文 / 繁體中文, language picked on first launch.",
     "f7_t": "Runtime Log",
     "f7_d": "Every operation logged — view, copy, export, easy to troubleshoot.",
-    "f8_t": "No Root · Shizuku",
-    "f8_d": "Powered by Shizuku, no root needed, safe and clean.",
+    "f8_t": "Two ways to connect",
+    "f8_d": "krfr tries Shizuku first. Android 11 and later also support built-in wireless debugging.",
     "sec_changelog": "Changelog",
     "sec_demo": "Watch the demo",
     "demo_play": "Play demo · 28s",
@@ -514,7 +522,10 @@ var I18N = {
     "cl_search": "Search versions or keywords…",
     "cl_no_result": "No matching entries.",
     "badge_new": "Latest",
-    "build_caption": "2.3.0 · Configuration in light and dark mode. Sample data, navigation omitted.",
+    "build_caption": "2.4.0 · Wireless debugging in light and dark mode",
+    "c240a": "On Android 11 or later, krfr opens built-in wireless debugging if Shizuku is missing or you decline permission. Existing Shizuku grants take priority.",
+    "c240b": "Enter the six-digit code in the krfr notification. If discovery fails, enter the pairing port and code in split screen. Paired phones can reconnect using the connection port.",
+    "c240c": "krfr checks the SIM configuration service after connecting. Physical-device pairing and vendor-specific SIM updates still need testing.",
     "c230a": "Restored the v2.1.0 liquid glass tab bar with its original lens, press magnification, drag and spring motion.",
     "c230b": "Auto apply in the official build uses the target shown for the selected SIM. With no region or carrier selected it offers JP and NTT docomo. Tap to apply the region, carrier and SIM label.",
     "c230c": "Manual runs check remaining fields even above 80 and report actual readback. SIM status now comes from the selected slot. The underlying SIM identity and network stay unchanged.",
@@ -554,7 +565,7 @@ var I18N = {
     "c101c": "New: force-clear task for stuck operations.",
     "c101d": "Interaction polish: page transitions, button press feedback.",
     "sec_notice": "Usage Notes",
-    "n1": "<b>Shizuku</b> must be installed & authorized (rootless authorization).",
+    "n1": "Android 8–10 requires Shizuku. For wireless debugging, use trusted Wi-Fi. To revoke access, forget krfr in the system pairing list.",
     "n2": "Changing MCC/MNC & carrier override only affects region detection in some apps — use as needed.",
     "n3": "For learning & research only; do not use for unlawful purposes.",
     "n4": "Open source: made by <b>KinsonStudio</b> · based on Nrfr, licensed under Apache-2.0.",
@@ -565,7 +576,7 @@ var I18N = {
   },
   "zh-CN": {
     "brand_sub": "SIM 卡国家码 · 运营商配置工具",
-    "slogan": "免 root 修改 SIM 卡国家码与运营商覆盖，基于 Shizuku 运行，双卡独立配置，配置一键备份与还原。",
+    "slogan": "免 Root，按卡设置 SIM 地区和运营商名称。可用 Shizuku 授权，也可直接在本机配对无线调试。",
     "dl_date": "更新于",
     "dl_btn": "下载最新版 APK",
     "dl_note": "若下载速度慢，可到",
@@ -588,8 +599,8 @@ var I18N = {
     "f6_d": "英文（默认）/ 简体中文 / 繁體中文，首次进入先选语言。",
     "f7_t": "运行日志",
     "f7_d": "操作全程记录，可查看、复制、导出，问题一目了然。",
-    "f8_t": "免 root · Shizuku",
-    "f8_d": "基于 Shizuku 授权，无需 root，安全无残留。",
+    "f8_t": "两种授权方式",
+    "f8_d": "优先使用 Shizuku。Android 11 及以上也可用内置无线调试。",
     "sec_changelog": "更新日志",
     "sec_demo": "演示视频",
     "demo_play": "观看演示 · 28 秒",
@@ -598,7 +609,10 @@ var I18N = {
     "cl_search": "搜索版本号或关键词…",
     "cl_no_result": "没有匹配的更新记录。",
     "badge_new": "最新",
-    "build_caption": "2.3.0 · 配置页浅色和深色预览，使用示例数据，未包含底部导航。",
+    "build_caption": "2.4.0 · 内置无线调试，浅色与深色预览",
+    "c240a": "Android 11 及以上新增内置无线调试。优先使用 Shizuku，未安装或拒绝授权时直接进入本机配对页。",
+    "c240b": "在 krfr 通知中输入系统显示的六位配对码。自动发现失败时可分屏输入配对端口和配对码。已配对可使用连接端口重连。",
+    "c240c": "连接后检查 SIM 配置服务，保存和还原继续回读验证。无线配对和各厂商 SIM 读写仍待真机验证。",
     "c230a": "恢复 2.1.0 原版液态玻璃 Tab 栏，包括胶囊折射、按压放大、拖动形变和回弹。",
     "c230b": "官方版配置页新增「自动覆盖」。核对目标卡、地区和名称后点一下即可同步地区、运营商和 SIM 卡名。未选择地区和名称时，预览目标为 JP 和 NTT docomo。",
     "c230c": "主动覆盖在 80 分以上也会尝试补齐缺项，指数按实际回读显示。SIM 状态按卡槽读取，真实 SIM 身份和接入网络不变。",
@@ -638,7 +652,7 @@ var I18N = {
     "c101c": "新增强制清除任务：操作卡住时可强制终止",
     "c101d": "交互动效优化：页面切换动画、按钮按压反馈",
     "sec_notice": "使用须知",
-    "n1": "需要已安装并授权 <b>Shizuku</b>（免 root 授权方案）。",
+    "n1": "Android 8–10 需要 Shizuku。无线调试请使用可信 Wi-Fi。如需撤销权限，可在系统的已配对设备中取消 krfr 配对。",
     "n2": "修改国家码 / 运营商覆盖仅影响部分应用的地区判定逻辑，请按需使用。",
     "n3": "本工具仅用于学习与技术研究，请勿用于违规用途。",
     "n4": "开源项目：由 <b>KinsonStudio</b> 制作 · 基于 Nrfr 开源，遵循 Apache-2.0 许可。",
@@ -649,7 +663,7 @@ var I18N = {
   },
   "zh-TW": {
     "brand_sub": "SIM 卡國家碼 · 電訊商配置工具",
-    "slogan": "免 root 修改 SIM 卡國家碼與電訊商覆蓋，基於 Shizuku 運行，雙卡獨立配置，配置一鍵備份與還原。",
+    "slogan": "免 Root，為每張 SIM 卡設定地區和電訊商名稱。可用 Shizuku 授權，也可直接在本機配對無線偵錯。",
     "dl_date": "更新於",
     "dl_btn": "下載最新版 APK",
     "dl_note": "若下載速度慢，可到",
@@ -672,8 +686,8 @@ var I18N = {
     "f6_d": "英文（預設）/ 简体中文 / 繁體中文，首次進入先選語言。",
     "f7_t": "執行日誌",
     "f7_d": "操作全程記錄，可檢視、複製、匯出，問題一目了然。",
-    "f8_t": "免 root · Shizuku",
-    "f8_d": "基於 Shizuku 授權，無需 root，安全無殘留。",
+    "f8_t": "兩種授權方式",
+    "f8_d": "優先使用 Shizuku。Android 11 以上也可使用內建無線偵錯。",
     "sec_changelog": "更新日誌",
     "sec_demo": "示範影片",
     "demo_play": "觀看示範 · 28 秒",
@@ -682,7 +696,10 @@ var I18N = {
     "cl_search": "搜尋版本號或關鍵字…",
     "cl_no_result": "沒有符合的更新記錄。",
     "badge_new": "最新",
-    "build_caption": "2.3.0 · 設定頁淺色與深色預覽，使用範例資料，未包含底部導覽。",
+    "build_caption": "2.4.0 · 內建無線偵錯，淺色與深色預覽",
+    "c240a": "Android 11 以上新增內建無線偵錯。優先使用 Shizuku，未安裝或拒絕授權時直接進入本機配對頁。",
+    "c240b": "在 krfr 通知中輸入系統顯示的六位配對碼。自動探索失敗時可分割畫面輸入配對埠和配對碼。已配對可使用連線埠重新連線。",
+    "c240c": "連線後檢查 SIM 設定服務，儲存和還原會再次讀取確認。無線配對及各廠牌 SIM 讀寫仍待實機驗證。",
     "c230a": "還原 2.1.0 原版液態玻璃分頁列，包括膠囊折射、按壓放大、拖曳形變與回彈。",
     "c230b": "官方版設定頁新增「自動覆蓋」。核對目標卡、地區和名稱後，點一下即可同步地區、電訊商和 SIM 卡名。未選擇地區與名稱時，預覽目標為 JP 和 NTT docomo。",
     "c230c": "主動覆蓋在 80 分以上也會嘗試補齊缺項，指數依實際讀取結果顯示。SIM 狀態依卡槽讀取，實際 SIM 身分與連線網路不變。",
@@ -722,7 +739,7 @@ var I18N = {
     "c101c": "新增強制清除任務：操作卡住時可強制終止",
     "c101d": "互動動效優化：頁面切換動畫、按鈕按壓回饋",
     "sec_notice": "使用須知",
-    "n1": "需要已安裝並授權 <b>Shizuku</b>（免 root 授權方案）。",
+    "n1": "Android 8–10 需要 Shizuku。無線偵錯請使用可信任的 Wi-Fi。如需撤銷權限，可在系統的已配對裝置中取消 krfr 配對。",
     "n2": "修改國家碼 / 電訊商覆蓋僅影響部分應用程式的地區判定邏輯，請按需使用。",
     "n3": "本工具僅用於學習與技術研究，請勿用於違規用途。",
     "n4": "開源專案：由 <b>KinsonStudio</b> 製作 · 基於 Nrfr 開源，遵循 Apache-2.0 授權。",

@@ -1,0 +1,31 @@
+<resources>
+    <string name="wifi_title">無線偵錯</string>
+    <string name="wifi_intro">連上 Wi-Fi，在本機完成配對。請僅在信任的網路上使用。</string>
+    <string name="wifi_search">正在尋找本機服務，請在系統無線偵錯頁選擇「使用配對碼配對裝置」。</string>
+    <string name="wifi_found">已找到本機。展開通知，輸入系統視窗中的 6 位配對碼。</string>
+    <string name="wifi_pairing">正在與本機配對，請保留系統視窗…</string>
+    <string name="wifi_paired">配對完成，正在尋找連線埠。也可手動輸入無線偵錯首頁的連接埠。</string>
+    <string name="wifi_connecting">正在連線並檢查 SIM 服務…</string>
+    <string name="wifi_bad_code">請輸入 6 位數字。</string>
+    <string name="wifi_pair_error">配對失敗。請重新開啟配對視窗，核對配對埠和新配對碼後重試。</string>
+    <string name="wifi_connect_error">連線或 SIM 服務檢查失敗。請核對首頁連接埠，確認無線偵錯已開啟且已配對。</string>
+    <string name="wifi_expired">本次嘗試已逾時，請重新開始。</string>
+    <string name="wifi_start_error">無法啟動配對服務，請返回應用程式前景重試。</string>
+    <string name="wifi_code">6 位配對碼</string>
+    <string name="wifi_pair_port">配對連接埠</string>
+    <string name="wifi_connect_port">連線埠</string>
+    <string name="wifi_start">開始尋找本機</string>
+    <string name="wifi_settings">開啟開發人員選項</string>
+    <string name="wifi_pair">配對並連線</string>
+    <string name="wifi_connect">連線</string>
+    <string name="wifi_alternate">使用內建無線偵錯</string>
+    <string name="wifi_switch">返回 Shizuku 授權</string>
+    <string name="wifi_disconnect">無線偵錯已連線 · 中斷</string>
+    <string name="wifi_steps">先開始尋找，再進入開發人員選項，開啟「無線偵錯」。進入詳細頁面，選擇「使用配對碼配對裝置」，在 krfr 通知中輸入配對碼。</string>
+    <string name="wifi_manual">手動配對</string>
+    <string name="wifi_manual_hint">沒有通知？請分割畫面保留配對視窗，輸入視窗內 IP 位址冒號後的連接埠和配對碼。</string>
+    <string name="wifi_again">已配對，直接連線</string>
+    <string name="wifi_again_hint">使用無線偵錯首頁「IP 位址和連接埠」中的連接埠，與配對視窗中的不同。</string>
+    <string name="wifi_security">配對會授予 krfr 本機偵錯權限。用完可在系統無線偵錯中關閉偵錯，或點選 krfr 取消配對。</string>
+    <string name="wifi_unavailable">請先在系統設定中啟用開發人員選項。</string>
+</resources>

@@ -9,6 +9,7 @@ internal object TelephonyHiddenApi {
     private const val LOADER_STUB = "com.android.internal.telephony.ICarrierConfigLoader\$Stub"
 
     fun getConfigForSubId(subId: Int): PersistableBundle? {
+        if (WirelessLink.active) return WirelessProtocol.call(PhoneOp.CONFIG, subId) { readPersistableBundle() }
         val loader = getCarrierConfigLoader() ?: return null
         // Wrapper uses the shell UID. Recent loaders check the attribution package.
         val legacy = loader.javaClass.methods.firstOrNull {
@@ -22,6 +23,10 @@ internal object TelephonyHiddenApi {
     }
 
     fun overrideConfig(subId: Int, bundle: PersistableBundle?, persistent: Boolean) {
+        if (WirelessLink.active) {
+            require(!persistent)
+            return WirelessProtocol.call(PhoneOp.OVERRIDE, subId, { writePersistableBundle(bundle) }) { Unit }
+        }
         val loader = getCarrierConfigLoader()
             ?: throw IllegalStateException("无法获取 CarrierConfigLoader 服务")
         val method = loader.javaClass.getMethod(
@@ -51,15 +56,17 @@ internal object TelephonyHiddenApi {
 
     internal fun getCarrierConfigLoaderOrNull(): Any? {
         return runCatching {
-            val initializer = Class.forName("android.telephony.TelephonyFrameworkInitializer")
-            val serviceManager = initializer.getMethod("getTelephonyServiceManager").invoke(null)
-            val registerer = serviceManager.javaClass
-                .getMethod("getCarrierConfigServiceRegisterer")
-                .invoke(serviceManager)
-            val binder = registerer.javaClass.getMethod("get").invoke(registerer) as IBinder
+            val binder = runCatching {
+                val initializer = Class.forName("android.telephony.TelephonyFrameworkInitializer")
+                val serviceManager = initializer.getMethod("getTelephonyServiceManager").invoke(null)
+                val registerer = serviceManager.javaClass
+                    .getMethod("getCarrierConfigServiceRegisterer")
+                    .invoke(serviceManager)
+                registerer.javaClass.getMethod("get").invoke(registerer) as IBinder
+            }.getOrNull() ?: rikka.shizuku.SystemServiceHelper.getSystemService("carrier_config") ?: return null
             val stubClass = Class.forName(LOADER_STUB)
             stubClass.getMethod("asInterface", IBinder::class.java)
-                .invoke(null, ShizukuBinderWrapper(binder))
+                .invoke(null, if (android.os.Process.myUid() == 2000) binder else ShizukuBinderWrapper(binder))
         }.getOrNull()
     }
 }

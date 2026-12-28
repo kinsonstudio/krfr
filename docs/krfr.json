@@ -1,8 +1,8 @@
 {
   "app": "krfr",
-  "latest_version": "2.3.0",
-  "version_code": 16,
-  "update_url": "https://taiai.asia/krfr-v2.3.0-release.apk",
+  "latest_version": "2.4.0",
+  "version_code": 17,
+  "update_url": "https://taiai.asia/krfr-v2.4.0-release.apk",
   "release_date": "2026-12-28",
-  "changelog": "v2.3.0 恢复 2.1.0 原版液态玻璃 Tab 栏，包括胶囊折射、按压放大、拖动形变和回弹。官方版配置页新增「自动覆盖」。核对目标卡、地区和名称后点一下即可同步地区、运营商和 SIM 卡名。未选择地区和名称时，预览目标为 JP 和 NTT docomo。主动覆盖在 80 分以上也会尝试补齐缺项，指数按实际回读显示。SIM 状态按卡槽读取，真实 SIM 身份和接入网络不变。"
+  "changelog": "v2.4.0 Android 11 及以上新增内置无线调试。优先使用 Shizuku，未安装或拒绝授权时直接进入本机配对页。在 krfr 通知中输入系统显示的六位配对码。自动发现失败时可分屏输入配对端口和配对码。已配对可使用连接端口重连。连接后检查 SIM 配置服务，保存和还原继续回读验证。无线配对和各厂商 SIM 读写仍待真机验证。"
 }

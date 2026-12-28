@@ -40,6 +40,7 @@ enum class ShizukuBlockReason {
 @Composable
 fun ShizukuNotReadyScreen(
     reason: ShizukuBlockReason,
+    onWireless: () -> Unit,
     onRequestPermission: () -> Unit
 ) {
     val context = LocalContext.current
@@ -118,6 +119,12 @@ fun ShizukuNotReadyScreen(
                     actionLabel,
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                 )
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                Spacer(Modifier.height(12.dp))
+                androidx.compose.material3.OutlinedButton(onClick = onWireless, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                    Text(stringResource(R.string.wifi_alternate))
+                }
             }
             Spacer(modifier = Modifier.height(24.dp))
         }

@@ -36,7 +36,7 @@ object CarrierConfigManager {
 
     private val READ_CACHE_TTL_MS = 3_000L
 
-    private fun invalidateReadCaches() {
+    internal fun invalidateReadCaches() {
         isubSnapshotCache = null
         currentConfigsCache = null
     }
@@ -123,7 +123,7 @@ object CarrierConfigManager {
      */
     @Synchronized
     fun ensureClearedAfterReboot(context: Context): Boolean {
-        if (!ShizukuHelper.hasPermission()) {
+        if (!DeviceAccess.ready()) {
             return false
         }
         val bootCount = Settings.Global.getInt(
@@ -148,8 +148,8 @@ object CarrierConfigManager {
      * 不再叠加第二/第三段重复的阻塞同步，避免还原卡几十秒。
      */
     fun restoreAllToUnset(context: Context): CarrierConfigOperationResult {
-        if (!ShizukuHelper.hasPermission()) {
-            throw IllegalStateException("Shizuku 未启动或未授权")
+        if (!DeviceAccess.ready()) {
+            throw IllegalStateException("Shizuku 或无线调试未连接")
         }
         val startedAt = System.currentTimeMillis()
         invalidateReadCaches()
@@ -197,7 +197,7 @@ object CarrierConfigManager {
     // Serialise with explicit writes and re-check the live subscription and target under the lock.
     @Synchronized
     internal fun repairIfNeeded(context: Context, candidate: SimCardInfo): Boolean {
-        if (!Coverage.eligible(candidate) || !ShizukuHelper.hasPermission()) return false
+        if (!Coverage.eligible(candidate) || !DeviceAccess.ready()) return false
         val id = candidate.subId
         val prefs = context.getSharedPreferences(PREFS_SESSION, Context.MODE_PRIVATE)
         if (!prefs.getBoolean("repair_$id", true) || savedTarget(prefs, id) != candidate.savedTarget) return false
@@ -215,13 +215,13 @@ object CarrierConfigManager {
     @Synchronized
     internal fun autoCover(context: Context, selected: SimCardInfo, target: AutoTarget): SimCardInfo {
         check(!com.github.krfr.BuildConfig.OSS)
-        ensureShizukuReady()
+        ensureDeviceAccess()
         val id = selected.subId
         val prefs = context.getSharedPreferences(PREFS_SESSION, Context.MODE_PRIVATE)
         fun active() {
             if (OperationState.wasCancelled() || Thread.currentThread().isInterrupted)
                 throw InterruptedException()
-            ensureShizukuReady()
+            ensureDeviceAccess()
         }
         val before = SubscriptionLabel.read(id)
         val result = maximizeCoverage(selected, target, read = {
@@ -331,7 +331,7 @@ object CarrierConfigManager {
      * 无 CarrierConfig 覆盖时，再强清一次残留角标（本进程最多一次）。
      */
     fun scrubOrphanBadges(context: Context) {
-        if (orphanScrubDone || !ShizukuHelper.hasPermission()) {
+        if (orphanScrubDone || !DeviceAccess.ready()) {
             return
         }
         val configsByPhoneId = getCurrentConfigsByDumpsys()
@@ -346,7 +346,7 @@ object CarrierConfigManager {
             }
             didClear = true
             runCatching {
-                DelegatedCarrierConfigOverride.runWithShellPermission {
+                if (ShizukuHelper.hasPermission()) DelegatedCarrierConfigOverride.runWithShellPermission {
                     SubscriptionHiddenApi.syncAfterRestoreBlocking(context, subId)
                 }
             }
@@ -414,7 +414,7 @@ object CarrierConfigManager {
         carrierName: String? = null,
         retry: Boolean = false
     ): CarrierConfigOperationResult {
-        ensureShizukuReady()
+        ensureDeviceAccess()
         invalidateReadCaches()
         require(!carrierName.isNullOrBlank() || countryCode?.length == 2)
         val previous = previousName(context, subId)
@@ -456,7 +456,7 @@ object CarrierConfigManager {
     @Synchronized
     fun resetCarrierConfig(context: Context, subId: Int): CarrierConfigOperationResult {
         val startedAt = System.currentTimeMillis()
-        ensureShizukuReady()
+        ensureDeviceAccess()
         invalidateReadCaches()
         val previous = previousName(context, subId)
         // The user's reset cancels saved intent even if the modem cannot be read back.
@@ -497,6 +497,7 @@ object CarrierConfigManager {
         try {
             TelephonyHiddenApi.overrideConfig(subId, bundle, persistent = false)
         } catch (error: Throwable) {
+            if (!ShizukuHelper.hasPermission()) throw error
             val cause = TelephonyHiddenApi.unwrapCause(error)
             if (cause !is SecurityException && cause !is NoSuchMethodException &&
                 !cause.message.orEmpty().contains("cannot be invoked by shell", true)) throw cause
@@ -567,9 +568,9 @@ object CarrierConfigManager {
         }
     }
 
-    private fun ensureShizukuReady() {
-        if (!ShizukuHelper.hasPermission()) {
-            throw IllegalStateException("Shizuku 未启动或未授权")
+    private fun ensureDeviceAccess() {
+        if (!DeviceAccess.ready()) {
+            throw IllegalStateException("Shizuku 或无线调试未连接")
         }
     }
 
@@ -585,7 +586,7 @@ object CarrierConfigManager {
             }
         }
         val fresh = try {
-            if (!ShizukuHelper.hasPermission()) {
+            if (!DeviceAccess.ready()) {
                 null
             } else {
                 val output = runCatching { TelephonyDump.read("isub") }.getOrNull()
@@ -697,8 +698,10 @@ object CarrierConfigManager {
             }
         }
         val fresh = try {
-            if (!ShizukuHelper.hasPermission()) {
+            if (!DeviceAccess.ready()) {
                 emptyMap()
+            } else if (WirelessLink.active) {
+                WirelessProtocol.overrides()
             } else {
                 val direct = runCatching { CarrierReadback.overrides(TelephonyDump.read("carrier_config")) }
                     .onFailure { LogStore.w("carrier_config: ${it.message}") }.getOrNull()
@@ -812,6 +815,7 @@ object CarrierConfigManager {
 
     /** 经 Shizuku 代理拿到 ISub 的 SubscriptionInfo 对象 */
     private fun getSubInfoViaISub(subId: Int): Any? {
+        if (WirelessLink.active) return WirelessProtocol.sim(subId)
         return runCatching {
             val binder = Class.forName("android.os.ServiceManager")
                 .getMethod("getService", String::class.java)
@@ -849,6 +853,7 @@ object CarrierConfigManager {
     }
 
     private fun runShellCommand(command: String, timeoutMs: Long = 5_000L): String {
+        if (WirelessLink.active) return WirelessProtocol.dump(command.removePrefix("dumpsys "), fallback = true)
         val shellProcess = newShizukuProcess(arrayOf("sh", "-c", command))
         val stdout = StringBuilder()
         val stderr = StringBuilder()

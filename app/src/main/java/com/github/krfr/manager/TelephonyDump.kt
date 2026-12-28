@@ -12,7 +12,9 @@ import java.util.concurrent.TimeUnit
 internal object TelephonyDump {
     fun read(service: String): String {
         require(service == "carrier_config" || service == "isub")
-        val binder = ShizukuBinderWrapper(checkNotNull(SystemServiceHelper.getSystemService(service)))
+        if (WirelessLink.active) return WirelessProtocol.dump(service)
+        val raw = checkNotNull(SystemServiceHelper.getSystemService(service))
+        val binder = if (android.os.Process.myUid() == 2000) raw else ShizukuBinderWrapper(raw)
         val (read, write) = ParcelFileDescriptor.createPipe()
         val input = ParcelFileDescriptor.AutoCloseInputStream(read)
         val reader = FutureTask { input.bufferedReader().use { it.readText() } }

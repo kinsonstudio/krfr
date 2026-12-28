@@ -122,6 +122,7 @@ object SimStatusReader {
 
     /** 通过 ISub + shell 身份获取 SubscriptionInfo（权限检查在 binder 端完成） */
     private fun getSubscriptionInfo(subId: Int): Any? {
+        if (WirelessLink.active) return WirelessProtocol.sim(subId)
         cachedISub?.let { return readFromISub(it, subId) }
         return runCatching {
             val binder = Class.forName("android.os.ServiceManager")
@@ -129,7 +130,7 @@ object SimStatusReader {
                 .invoke(null, "isub") as IBinder
             val stubClass = Class.forName("com.android.internal.telephony.ISub\$Stub")
             val iSub = stubClass.getMethod("asInterface", IBinder::class.java)
-                .invoke(null, ShizukuBinderWrapper(binder))
+                .invoke(null, if (android.os.Process.myUid() == 2000) binder else ShizukuBinderWrapper(binder))
             cachedISub = iSub
             readFromISub(iSub, subId)
         }.getOrNull()
@@ -157,13 +158,14 @@ object SimStatusReader {
                 .invoke(null, "phone") as IBinder
             val stubClass = Class.forName("com.android.internal.telephony.ITelephony\$Stub")
             val iTelephony = stubClass.getMethod("asInterface", IBinder::class.java)
-                .invoke(null, ShizukuBinderWrapper(binder))
+                .invoke(null, if (android.os.Process.myUid() == 2000) binder else ShizukuBinderWrapper(binder))
             cachedITelephony = iTelephony
             iTelephony
         }.getOrNull()
     }
 
-    private fun readNetworkType(subId: Int): String {
+    internal fun readNetworkType(subId: Int): String {
+        if (WirelessLink.active) return WirelessProtocol.call(PhoneOp.NETWORK, subId) { readString().orEmpty() }
         return runCatching {
             val iTelephony = getITelephony() ?: return "—"
             // 优先按 subId 查询当前卡，回退到无参（默认卡）
@@ -180,7 +182,8 @@ object SimStatusReader {
         }.getOrDefault("—")
     }
 
-    private fun readSignal(subId: Int): Pair<Int, Int> {
+    internal fun readSignal(subId: Int): Pair<Int, Int> {
+        if (WirelessLink.active) return WirelessProtocol.call(PhoneOp.SIGNAL, subId) { readInt() to readInt() }
         return runCatching {
             val iTelephony = getITelephony() ?: return Pair(0, 0)
             // 优先 getSignalStrength(int subId) 按卡查询，回退无参（默认卡）

@@ -2,7 +2,7 @@
 
 # 📶 krfr
 
-### SIM Country & Carrier Configuration Tool · No Root · Powered by Shizuku
+### SIM Country & Carrier Configuration Tool · No Root · Shizuku or wireless debugging
 
 <img src="docs/krfr-icon-preview.png" width="96" alt="krfr logo" />
 
@@ -39,7 +39,7 @@
 | | Feature | Description |
 |---|---|---|
 | 🧰 | **TikTok toolbox** | The official build adds a TikTok toolbox at the top left of Configuration. Check network sign-in, DNS, HTTPS and website responses on demand. Check connectivity from krfr and open TikTok app settings. Website access does not guarantee playback. |
-| 🌍 | **Country code override** | Change SIM card country ISO code and carrier name via Shizuku, per-SIM independent override with custom values |
+| 🌍 | **Country code override** | Change SIM card country ISO code and carrier name, per-SIM independent override with custom values |
 | 📡 | **Live SIM Status** | Network type, signal strength, MCC/MNC, country/region, roaming state, masked ICCID for every SIM in real time |
 | ⚡ | **Quick Presets** | 18 common "country code + carrier" combos, apply to any SIM with one tap |
 | 💾 | **Backup & Restore** | Export all override configs as JSON; restore after switching devices or reinstalling |
@@ -48,11 +48,11 @@
 | 🌐 | **Trilingual UI** | English / 简体中文 / 繁體中文 — all interface texts localized; auto-matches system language on first launch |
 | 🔄 | **Update Check** | Built-in update checker backed by a fast domestic server (GitHub API as fallback) |
 
-> **v2.3.0** Restored the v2.1.0 liquid glass tab bar with its original lens, press magnification, drag and spring motion. Auto apply in the official build uses the target shown for the selected SIM. With no region or carrier selected it offers JP and NTT docomo. Tap to apply the region, carrier and SIM label. Manual runs check remaining fields even above 80 and report actual readback. SIM status now comes from the selected slot. The underlying SIM identity and network stay unchanged.
+> **v2.4.0** On Android 11 or later, krfr opens built-in wireless debugging if Shizuku is missing or you decline permission. Existing Shizuku grants take priority. krfr checks the SIM configuration service after connecting. Physical-device pairing and vendor-specific SIM updates still need testing.
 
 <p align="center">
-  <img src="docs/krfr-230-config.png" width="245" alt="krfr 2.3.0 · SIM" />
-  <img src="docs/krfr-230-night.png" width="245" alt="krfr 2.3.0 · Dark mode" />
+  <img src="docs/krfr-240-wireless.png" width="245" alt="krfr 2.4.0 · Wireless debugging" />
+  <img src="docs/krfr-240-dark.png" width="245" alt="krfr 2.4.0 · Dark mode" />
 </p>
 
 ### 📱 (Previous interface) Screenshots
@@ -69,11 +69,11 @@
 
 ### 🚀 Quick Start
 
-1. Install and activate **[Shizuku](https://github.com/RikkaApps/Shizuku)** (via wireless debugging or ADB)
-2. Download and install the krfr APK (allow "install unknown apps")
-3. Open krfr, pick your language (auto-matched to system, English default), then follow the wizard to grant Shizuku permission
-4. Select a SIM → change country ISO or carrier name → save
-5. Reboot the device or wait for the config to take effect
+1. Install krfr. If Shizuku is installed, start it and grant access when prompted. Android 8–10 requires Shizuku.
+2. For built-in pairing on Android 11+, use trusted Wi-Fi. Tap **Find this phone** and allow notifications.
+3. In Developer options, enable Wireless debugging. Tap **Pair device with pairing code** and enter the six digits in the krfr notification.
+4. If necessary, use split screen to enter the port and code from the pairing dialog. For subsequent connections use the port on the main Wireless debugging page.
+5. Once connected, select a SIM and verify the saved values. To revoke debugging access, forget krfr in the system pairing list.
 
 ### 🧩 Editions
 
@@ -121,7 +121,8 @@ app/src/main/java/com/github/krfr/
 
 - **Kotlin + Jetpack Compose** (Material 3)
 - **Shizuku** (`rikka.shizuku:api:13.1.5`) + HiddenApiBypass, fully rootless
-- Package `com.github.krfr` · Latest version **v2.3.0**
+- [libadb-android 3.1.1](https://github.com/MuntashirAkon/libadb-android/tree/3.1.1) · [Wireless debugging dependencies](app/src/main/assets/wireless-notices.txt)
+- Package `com.github.krfr` · Latest version **v2.4.0**
 - minSdk 26 / targetSdk 35 / compileSdk 37
 
 ### 📄 License

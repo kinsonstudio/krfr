@@ -13,6 +13,7 @@ class ReleaseRegressionTest {
     }
 
     @Test fun updateFromPreviousVersion() {
+        assertTrue(AppUpdateManager.isNewerVersion(BuildConfig.VERSION_NAME, "2.3.0"))
         assertTrue(AppUpdateManager.isNewerVersion(BuildConfig.VERSION_NAME, "2.2.1"))
         assertTrue(AppUpdateManager.isNewerVersion(BuildConfig.VERSION_NAME, "2.2.0"))
         assertTrue(AppUpdateManager.isNewerVersion(BuildConfig.VERSION_NAME, "2.1.0"))

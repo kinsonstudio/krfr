@@ -1,0 +1,31 @@
+<resources>
+    <string name="wifi_title">Wireless debugging</string>
+    <string name="wifi_intro">Pair on this phone using a trusted Wi-Fi network.</string>
+    <string name="wifi_search">Looking for this phone. In Wireless debugging, tap Pair device with pairing code.</string>
+    <string name="wifi_found">Phone found. Expand this notification and enter the six-digit code from Settings.</string>
+    <string name="wifi_pairing">Pairing… Keep the system dialog open.</string>
+    <string name="wifi_paired">Paired. Looking for the connection port. You can also enter it from the Wireless debugging page.</string>
+    <string name="wifi_connecting">Connecting and checking SIM services…</string>
+    <string name="wifi_bad_code">Enter six digits.</string>
+    <string name="wifi_pair_error">Pairing failed. Reopen the pairing dialog and check the new port and code.</string>
+    <string name="wifi_connect_error">Connection or SIM check failed. Check the main port, wireless debugging and pairing.</string>
+    <string name="wifi_expired">Session timed out. Start again.</string>
+    <string name="wifi_start_error">Could not start pairing. Try again with krfr in the foreground.</string>
+    <string name="wifi_code">Six-digit pairing code</string>
+    <string name="wifi_pair_port">Pairing port</string>
+    <string name="wifi_connect_port">Connection port</string>
+    <string name="wifi_start">Find this phone</string>
+    <string name="wifi_settings">Open developer options</string>
+    <string name="wifi_pair">Pair and connect</string>
+    <string name="wifi_connect">Connect</string>
+    <string name="wifi_alternate">Use built-in wireless debugging</string>
+    <string name="wifi_switch">Back to Shizuku</string>
+    <string name="wifi_disconnect">Wireless debugging · Disconnect</string>
+    <string name="wifi_steps">Start discovery, then open Developer options and enable Wireless debugging. Tap its name, choose Pair device with pairing code and reply to the krfr notification.</string>
+    <string name="wifi_manual">Manual pairing</string>
+    <string name="wifi_manual_hint">No notification? Keep the pairing dialog open in split screen. Enter the port after the colon and the code shown there.</string>
+    <string name="wifi_again">Already paired</string>
+    <string name="wifi_again_hint">Use the port under IP address and port on the main Wireless debugging page. It differs from the pairing port.</string>
+    <string name="wifi_security">Pairing gives krfr local debugging access. Turn off wireless debugging after use or forget krfr in Settings to revoke access.</string>
+    <string name="wifi_unavailable">Enable Developer options in Settings first.</string>
+</resources>
