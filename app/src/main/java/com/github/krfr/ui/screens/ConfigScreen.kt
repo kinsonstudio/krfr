@@ -1,6 +1,8 @@
 package com.github.krfr.ui.screens
 
 import android.content.Context
+import com.github.krfr.ui.components.SignalPanel
+import com.github.krfr.BuildConfig
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -21,7 +23,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.ui.graphics.graphicsLayer
+import com.github.krfr.ui.theme.LocalUiStyle
+import com.github.krfr.ui.theme.UiStyle
+import top.yukonga.miuix.kmp.basic.TextButton as MiuiButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuiButtons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -71,50 +78,35 @@ import com.github.krfr.ui.glass.glassButton
 import com.github.krfr.ui.theme.uiBottomInset
 import com.github.krfr.ui.theme.isDarkSurface
 
-private data class SlotFormDraft(
-    val countryCode: String,
-    val customCountryCode: String,
-    val isCustomCountryCode: Boolean,
-    val carrier: PresetCarriers.CarrierPreset?,
-    val customCarrierName: String
-)
-
-private fun draftFromSimConfig(sim: SimCardInfo): SlotFormDraft {
-    val countryCode = sim.currentConfig["国家码"]?.trim()?.uppercase().orEmpty()
-    val carrierName = sim.currentConfig["运营商名称"]?.trim().orEmpty()
-    if (countryCode.isEmpty() && carrierName.isEmpty()) {
-        return SlotFormDraft("", "", false, null, "")
-    }
-    val knownCountry = CountryPresets.countries.any { it.code.equals(countryCode, ignoreCase = true) }
-    val matched = PresetCarriers.presets.firstOrNull { preset ->
-        preset.name != "自定义" && (preset.name == carrierName || preset.displayName == carrierName)
-    }
-    val customPreset = PresetCarriers.presets.firstOrNull { it.name == "自定义" }
-    return SlotFormDraft(
-        countryCode = countryCode,
-        customCountryCode = if (countryCode.isNotEmpty() && !knownCountry) countryCode else "",
-        isCustomCountryCode = countryCode.isNotEmpty() && !knownCountry,
-        carrier = matched ?: if (carrierName.isNotEmpty()) customPreset else null,
-        customCarrierName = when {
-            matched != null -> matched.displayName
-            else -> carrierName
+private val editSaver = androidx.compose.runtime.saveable.listSaver<
+    androidx.compose.runtime.snapshots.SnapshotStateMap<Int, SlotFormDraft>, Any>(
+    save = { edits ->
+        edits.flatMap { (id, d) ->
+            listOf(id, d.countryCode, d.customCountryCode, d.isCustomCountryCode,
+                d.carrier?.let { PresetCarriers.presets.indexOf(it) } ?: -1, d.customCarrierName)
         }
-    )
-}
+    },
+    restore = { fields ->
+        mutableStateMapOf<Int, SlotFormDraft>().apply {
+            fields.chunked(6).forEach {
+                put(it[0] as Int, SlotFormDraft(it[1] as String, it[2] as String, it[3] as Boolean,
+                    PresetCarriers.presets.getOrNull(it[4] as Int), it[5] as String))
+            }
+        }
+    }
+)
 
 // 配置页：双卡草稿独立，保存/还原/全部还原
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ConfigScreen() {
+fun ConfigScreen(
+    readCards: (Context) -> List<SimCardInfo> = { CarrierConfigManager.getSimCards(it, forceRefresh = true) }
+) {
+    var tools by rememberSaveable { mutableStateOf(false) }
+    if (!BuildConfig.OSS && tools) TikTokToolbox { tools = false }
     val context = LocalContext.current
     val appContext = remember(context) { context.applicationContext }
-    var selectedSlot by rememberSaveable { mutableStateOf<Int?>(null) }
-    var selectedSimCard by remember { mutableStateOf<SimCardInfo?>(null) }
-    var selectedCountryCode by remember { mutableStateOf("") }
-    var customCountryCode by remember { mutableStateOf("") }
-    var isCustomCountryCode by remember { mutableStateOf(false) }
-    var selectedCarrier by remember { mutableStateOf<PresetCarriers.CarrierPreset?>(null) }
-    var customCarrierName by remember { mutableStateOf("") }
+    var selectedId by rememberSaveable { mutableStateOf<Int?>(null) }
     var simCards by remember { mutableStateOf<List<SimCardInfo>>(emptyList()) }
     var isLoadingSimCards by remember { mutableStateOf(false) }
     var simCardsError by remember { mutableStateOf<String?>(null) }
@@ -124,37 +116,19 @@ fun ConfigScreen() {
     var isApplyingConfig by remember { mutableStateOf(false) }
     var activeAction by remember { mutableStateOf<String?>(null) }
     var refreshTrigger by remember { mutableStateOf(0) }
+    var committedId by remember { mutableStateOf<Int?>(null) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var statusIsError by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
-    val slotDrafts = remember { mutableStateMapOf<Int, SlotFormDraft>() }
+    val edits = rememberSaveable(saver = editSaver) { mutableStateMapOf<Int, SlotFormDraft>() }
+    val effectiveSimCard = simCards.find { it.subId == selectedId } ?: simCards.firstOrNull()
+    val draft = effectiveSimCard?.let { draftFor(it, edits) } ?: SlotFormDraft("", "", false, null, "")
+    val (selectedCountryCode, customCountryCode, isCustomCountryCode, selectedCarrier, customCarrierName) = draft
 
-    fun currentDraft() = SlotFormDraft(
-        countryCode = selectedCountryCode,
-        customCountryCode = customCountryCode,
-        isCustomCountryCode = isCustomCountryCode,
-        carrier = selectedCarrier,
-        customCarrierName = customCarrierName
-    )
-
-    fun applyDraft(draft: SlotFormDraft) {
-        selectedCountryCode = draft.countryCode
-        customCountryCode = draft.customCountryCode
-        isCustomCountryCode = draft.isCustomCountryCode
-        selectedCarrier = draft.carrier
-        customCarrierName = draft.customCarrierName
-        isCountryCodeMenuExpanded = false
-        isCarrierMenuExpanded = false
-    }
-
-    fun switchToSim(next: SimCardInfo) {
-        val prev = selectedSimCard
-        if (prev != null && prev.slot != next.slot) {
-            slotDrafts[prev.slot] = currentDraft()
-        }
-        selectedSlot = next.slot
-        selectedSimCard = next
-        applyDraft(slotDrafts[next.slot] ?: draftFromSimConfig(next))
+    fun edit(value: SlotFormDraft) {
+        val sim = effectiveSimCard ?: return
+        if (isApplyingConfig || committedId == sim.subId) return
+        if (value == draftFromSimConfig(sim)) edits.remove(sim.subId) else edits[sim.subId] = value
     }
 
     LaunchedEffect(statusMessage) {
@@ -168,55 +142,41 @@ fun ConfigScreen() {
         simCardsError = null
         runCatching {
             withContext(Dispatchers.IO) {
-                CarrierConfigManager.getSimCards(appContext)
+                readCards(appContext)
             }
         }.onSuccess {
             simCards = it
+            committedId?.let { id -> edits.remove(id) }
+            committedId = null
+            if (it.none { card -> card.subId == selectedId }) selectedId = it.firstOrNull()?.subId
             if (it.isEmpty()) {
                 simCardsError = context.getString(R.string.no_sim_shizuku)
             }
         }.onFailure {
-            simCardsError = it.toSimCardsUserMessage()
+            committedId = null
+            simCardsError = it.toSimCardsUserMessage(context)
         }
         isLoadingSimCards = false
-    }
-
-    LaunchedEffect(simCards, selectedSlot) {
-        if (simCards.isEmpty()) {
-            selectedSimCard = null
-            return@LaunchedEffect
-        }
-        val slot = selectedSlot ?: simCards.minByOrNull { it.slot }?.slot
-        if (selectedSlot == null && slot != null) {
-            selectedSlot = slot
-        }
-        val next = simCards.find { it.slot == slot } ?: simCards.first()
-        if (selectedSimCard == null || selectedSimCard?.slot != next.slot) {
-            switchToSim(next)
-        } else {
-            selectedSimCard = next
-        }
     }
 
     fun refreshSimCards() {
         refreshTrigger += 1
     }
 
-    val effectiveSimCard = selectedSimCard ?: simCards.firstOrNull()
-
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(bottom = uiBottomInset(154.dp, 76.dp))
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
-                .padding(bottom = uiBottomInset(96.dp))
         ) {
             PageHeader(
                 title = "krfr",
                 subtitle = stringResource(R.string.app_tagline),
                 logoText = "K",
-                onRefresh = ::refreshSimCards
+                onRefresh = ::refreshSimCards,
+                onTools = if (BuildConfig.OSS) null else ({ tools = true })
             )
 
             CurrentConfigsOverview(
@@ -225,58 +185,54 @@ fun ConfigScreen() {
                 errorMessage = simCardsError
             )
 
-            if (simCards.isNotEmpty()) {
-                ResetAllButton(
-                    enabled = !isApplyingConfig,
-                    isApplying = isApplyingConfig && activeAction == "resetAll",
-                    onResetAll = {
-                        if (!isApplyingConfig && OperationState.begin()) {
-                            coroutineScope.launch {
-                                isApplyingConfig = true
-                                activeAction = "resetAll"
-                                try {
-                                    withContext(Dispatchers.IO) {
-                                        OperationState.markRunning()
-                                        CarrierConfigManager.restoreAllToUnset(appContext)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                SectionLabel(stringResource(R.string.sec_target_sim), Modifier.weight(1f))
+                if (simCards.size > 1) {
+                    ResetAllButton(
+                        enabled = !isApplyingConfig,
+                        isApplying = isApplyingConfig && activeAction == "resetAll",
+                        onResetAll = {
+                            if (!isApplyingConfig && OperationState.begin()) {
+                                coroutineScope.launch {
+                                    isApplyingConfig = true
+                                    activeAction = "resetAll"
+                                    try {
+                                        withContext(Dispatchers.IO) {
+                                            OperationState.markRunning()
+                                            CarrierConfigManager.restoreAllToUnset(appContext)
+                                        }
+                                        statusIsError = false
+                                        statusMessage = context.getString(R.string.reset_all_done)
+                                        delay(1500)
+                                        refreshSimCards()
+                                        edits.clear()
+                                    } catch (e: Exception) {
+                                        statusIsError = true
+                                        statusMessage = if (OperationState.wasCancelled()) {
+                                            context.getString(R.string.operation_cancelled)
+                                        } else {
+                                            context.getString(R.string.reset_all_failed, formatErrorMessage(context, e))
+                                        }
+                                        LogStore.e(LogTexts.t("reset_all_failed", e.message.orEmpty()))
+                                        delay(400)
+                                        refreshSimCards()
+                                    } finally {
+                                        OperationState.end()
+                                        isApplyingConfig = false
+                                        activeAction = null
                                     }
-                                    statusIsError = false
-                                    statusMessage = context.getString(R.string.reset_all_done)
-                                    delay(1500)
-                                    refreshSimCards()
-                                    slotDrafts.clear()
-                                    selectedCountryCode = ""
-                                    selectedCarrier = null
-                                    customCarrierName = ""
-                                    isCustomCountryCode = false
-                                    customCountryCode = ""
-                                } catch (e: Exception) {
-                                    statusIsError = true
-                                    statusMessage = if (OperationState.wasCancelled()) {
-                                        context.getString(R.string.operation_cancelled)
-                                    } else {
-                                        context.getString(R.string.reset_all_failed, formatErrorMessage(context, e))
-                                    }
-                                    LogStore.e(LogTexts.t("reset_all_failed", e.message.orEmpty()))
-                                    delay(400)
-                                    refreshSimCards()
-                                } finally {
-                                    OperationState.end()
-                                    isApplyingConfig = false
-                                    activeAction = null
                                 }
                             }
                         }
-                    }
-                )
+                    )
+                }
             }
-
-            SectionLabel(stringResource(R.string.sec_target_sim))
             SimCardSelector(
                 simCards = simCards,
                 selectedSimCard = effectiveSimCard,
                 isExpanded = isSimCardMenuExpanded,
                 onExpandedChange = { isSimCardMenuExpanded = it },
-                onSimCardSelected = { switchToSim(it) }
+                onSimCardSelected = { if (!isApplyingConfig) selectedId = it.subId }
             )
 
             SectionLabel(stringResource(R.string.sec_override))
@@ -287,51 +243,45 @@ fun ConfigScreen() {
                 isExpanded = isCountryCodeMenuExpanded,
                 onExpandedChange = { isCountryCodeMenuExpanded = it },
                 onCountryCodeSelected = { code ->
-                    selectedCountryCode = code
-                    isCustomCountryCode = false
-                    if (selectedCarrier?.region != code) {
-                        selectedCarrier = null
-                        customCarrierName = ""
-                    }
+                    val keep = selectedCarrier?.region.let { it == code || it.isNullOrEmpty() }
+                    edit(draft.copy(countryCode = code, isCustomCountryCode = false,
+                        carrier = selectedCarrier.takeIf { keep }))
                 },
                 onCustomSelected = {
-                    isCustomCountryCode = true
-                    selectedCountryCode = customCountryCode
+                    edit(draft.copy(isCustomCountryCode = true, countryCode = customCountryCode))
                 }
             )
 
-            if (isCustomCountryCode) {
+            androidx.compose.animation.AnimatedVisibility(isCustomCountryCode) {
                 CustomCountryCodeInput(
                     value = customCountryCode,
                     onValueChange = {
-                        if (it.length <= 2 && it.all { char -> char.isLetter() }) {
-                            customCountryCode = it.uppercase()
-                            selectedCountryCode = it.uppercase()
+                        if (it.length <= 2 && it.all { char -> char in 'A'..'Z' || char in 'a'..'z' }) {
+                            edit(draft.copy(customCountryCode = it.uppercase(), countryCode = it.uppercase()))
                         }
                     }
                 )
             }
 
+            Spacer(Modifier.height(10.dp))
             CarrierSelector(
+                customCarrierName = customCarrierName,
                 selectedCarrier = selectedCarrier,
                 selectedCountryCode = selectedCountryCode,
                 isCustomCountryCode = isCustomCountryCode,
                 isExpanded = isCarrierMenuExpanded,
                 onExpandedChange = { isCarrierMenuExpanded = it },
                 onCarrierSelected = { carrier ->
-                    selectedCarrier = carrier
-                    customCarrierName = carrier.displayName
-                    if (carrier.region.length == 2) {
-                        selectedCountryCode = carrier.region
-                        isCustomCountryCode = false
-                    }
+                    edit(if (carrier.region.length == 2) draft.copy(carrier = carrier,
+                        countryCode = carrier.region, isCustomCountryCode = false)
+                    else draft.copy(carrier = carrier))
                 }
             )
 
-            if (selectedCarrier?.name == "自定义") {
+            androidx.compose.animation.AnimatedVisibility(selectedCarrier?.name == "自定义") {
                 CustomCarrierNameInput(
                     value = customCarrierName,
-                    onValueChange = { customCarrierName = it }
+                    onValueChange = { edit(draft.copy(customCarrierName = it)) }
                 )
             }
 
@@ -346,7 +296,7 @@ fun ConfigScreen() {
                 .align(Alignment.BottomCenter)
                 .padding(horizontal = 24.dp)
                 // 原生风格下按钮贴底，横幅要抬到按钮上方，不能只是 24dp
-                .padding(bottom = uiBottomInset(146.dp, 72.dp))
+                .padding(bottom = uiBottomInset(150.dp, 74.dp))
         )
 
         ActionButtons(
@@ -354,7 +304,7 @@ fun ConfigScreen() {
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .padding(top = 10.dp, bottom = uiBottomInset(84.dp, 12.dp)),
+                .padding(top = 10.dp, bottom = uiBottomInset(90.dp, 12.dp)),
             effectiveSimCard = effectiveSimCard,
             selectedCountryCode = selectedCountryCode,
             isCustomCountryCode = isCustomCountryCode,
@@ -373,16 +323,10 @@ fun ConfigScreen() {
                                 OperationState.markRunning()
                                 CarrierConfigManager.resetCarrierConfig(appContext, simCard.subId)
                             }
-                            statusIsError = false
+                            statusIsError = result.warnings.isNotEmpty()
                             statusMessage = buildOperationMessage(context.getString(R.string.config_reset), result.warnings)
-                            delay(1500)
+                            committedId = simCard.subId
                             refreshSimCards()
-                            slotDrafts.remove(simCard.slot)
-                            selectedCountryCode = ""
-                            selectedCarrier = null
-                            customCarrierName = ""
-                            isCustomCountryCode = false
-                            customCountryCode = ""
                         } catch (e: Exception) {
                             statusIsError = true
                             statusMessage = if (OperationState.wasCancelled()) {
@@ -403,11 +347,7 @@ fun ConfigScreen() {
             },
             onSave = { simCard ->
                 if (!isApplyingConfig && OperationState.begin()) {
-                    val carrierName = if (selectedCarrier?.name == "自定义") {
-                        customCarrierName.takeIf { it.isNotEmpty() }
-                    } else {
-                        selectedCarrier?.displayName
-                    }
+                    val carrierName = carrierValue(selectedCarrier, customCarrierName).ifEmpty { null }
                     val countryCode = if (isCustomCountryCode) {
                         customCountryCode.takeIf { it.length == 2 }
                     } else {
@@ -427,10 +367,9 @@ fun ConfigScreen() {
                                     carrierName
                                 )
                             }
-                            statusIsError = false
+                            statusIsError = result.warnings.isNotEmpty()
                             statusMessage = buildOperationMessage(context.getString(R.string.config_saved), result.warnings)
-                            slotDrafts[simCard.slot] = currentDraft()
-                            delay(400)
+                            committedId = simCard.subId
                             refreshSimCards()
                         } catch (e: Exception) {
                             statusIsError = true
@@ -464,13 +403,13 @@ private fun SimCardSelector(
     onSimCardSelected: (SimCardInfo) -> Unit
 ) {
     val context = LocalContext.current
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     SelectField(
         label = stringResource(R.string.sim_card_label),
-        value = selectedSimCard?.let { "SIM ${it.slot} · ${it.carrierName}" } ?: "",
+        value = selectedSimCard?.let { "SIM ${it.slot} · ${it.currentConfig["运营商名称"] ?: it.carrierName}" } ?: "",
         expanded = isExpanded,
-        iconGlyph = "SIM",
+        icon = Icons.Outlined.SimCard,
         onClick = { onExpandedChange(true) }
     )
 
@@ -478,8 +417,8 @@ private fun SimCardSelector(
         ModalBottomSheet(
             onDismissRequest = { onExpandedChange(false) },
             sheetState = sheetState,
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-            shape = KrfrCardShape,
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 1f),
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             tonalElevation = 0.dp
         ) {
             SheetTitle(stringResource(R.string.select_sim_title))
@@ -491,7 +430,7 @@ private fun SimCardSelector(
             ) {
                 items(simCards) { simCard ->
                     SelectorSheetOption(
-                        text = "SIM ${simCard.slot} · ${simCard.carrierName}",
+                        text = "SIM ${simCard.slot} · ${simCard.currentConfig["运营商名称"] ?: simCard.carrierName}",
                         supportingText = formatConfigSummary(context, simCard),
                         selected = selectedSimCard?.subId == simCard.subId,
                         onClick = {
@@ -512,66 +451,21 @@ private fun CurrentConfigsOverview(
     isLoading: Boolean,
     errorMessage: String?
 ) {
-    GlassSurface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = KrfrCardShape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp
-    ) {
-        Column(modifier = Modifier.padding(bottom = 8.dp)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .height(44.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    stringResource(R.string.current_state),
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.6.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1
-                )
-                Box(
-                    modifier = Modifier.size(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (isLoading) {
-                        StatusBusySpinner(color = KrfrAdaptive.link())
-                    }
-                }
-            }
-
-            when {
-                errorMessage != null && simCards.isEmpty() -> {
-                    Text(
-                        errorMessage,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
-                }
-                simCards.isEmpty() -> {
-                    Text(
-                        if (isLoading) stringResource(R.string.reading_sim) else stringResource(R.string.no_sim),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
-                }
-                else -> {
-                    simCards.sortedBy { it.slot }.forEach { simCard ->
-                        SimConfigSummary(simCard = simCard)
-                    }
-                }
-            }
+    SignalPanel {
+        val ink = LocalContentColor.current
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Outlined.SimCard, null, tint = ink, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.current_state), modifier = Modifier.weight(1f),
+                color = ink.copy(.85f), style = MaterialTheme.typography.labelLarge)
+            if (isLoading) StatusBusySpinner(ink)
+        }
+        Spacer(Modifier.height(14.dp))
+        if (simCards.isEmpty()) {
+            Text(errorMessage ?: stringResource(if (isLoading) R.string.reading_sim else R.string.no_sim),
+                color = ink, style = MaterialTheme.typography.bodyLarge)
+        } else simCards.sortedBy { it.slot }.forEachIndexed { i, sim ->
+            if (i > 0) HorizontalDivider(Modifier.padding(vertical = 14.dp), color = ink.copy(.2f))
+            SimConfigSummary(sim)
         }
     }
 }
@@ -601,66 +495,35 @@ private fun StatusBusySpinner(color: Color) {
 
 @Composable
 private fun SimConfigSummary(simCard: SimCardInfo) {
-    val context = LocalContext.current
-    val hasOverride = simCard.currentConfig.isNotEmpty()
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(KrfrAdaptive.wash())
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .height(34.dp)
-                .widthIn(min = 52.dp)
-                .clip(KrfrPill)
-                .background(MaterialTheme.colorScheme.onSurface)
-                .padding(horizontal = 10.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                "SIM${simCard.slot}",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                color = KrfrAdaptive.onInk()
-            )
-        }
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                simCard.carrierName,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                formatConfigSummary(context, simCard),
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = if (hasOverride) FontFamily.Monospace else FontFamily.SansSerif
-                ),
-                color = if (hasOverride) KrfrAdaptive.codeAccent() else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        Text(
-            if (hasOverride) stringResource(R.string.overridden) else stringResource(R.string.status_default),
-            modifier = Modifier
-                .clip(KrfrPill)
-                .background(if (hasOverride) KrfrAdaptive.linkSoft() else KrfrAdaptive.card())
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = if (hasOverride) KrfrAdaptive.link() else MaterialTheme.colorScheme.onSurfaceVariant
-        )
+    val ink = LocalContentColor.current
+    val override = simCard.currentConfig
+    val name = override["运营商名称"]
+    val uncertain = name != null && listOf(simCard.systemCarrier, simCard.systemDisplay, simCard.systemSpn).any { it != name }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(name ?: simCard.carrierName, color = ink, modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text("SIM ${simCard.slot}", color = ink, style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.clip(KrfrPill).background(ink.copy(.14f)).padding(11.dp, 6.dp))
+    }
+    Spacer(Modifier.height(7.dp))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        Box(Modifier.size(7.dp).clip(CircleShape).background(when {
+            uncertain -> if (ink == Color.White) Color(0xFFFFCE79) else MaterialTheme.colorScheme.error
+            override.isEmpty() -> ink.copy(.58f)
+            else -> if (ink == Color.White) Color(0xFF78E9CB) else MaterialTheme.colorScheme.primary
+        }))
+        val state = stringResource(when {
+            uncertain -> R.string.partial_readback
+            override.isEmpty() -> R.string.status_default
+            else -> R.string.overridden
+        })
+        Text(listOfNotNull(state, override["国家码"]?.uppercase()).joinToString("  ·  "),
+            style = MaterialTheme.typography.labelMedium, color = ink.copy(.94f))
+    }
+    if (name != null) {
+        Spacer(Modifier.height(6.dp))
+        Text(stringResource(R.string.live_names, simCard.systemCarrier ?: "—", simCard.systemDisplay ?: "—",
+            simCard.systemSpn ?: "—"), style = MaterialTheme.typography.bodySmall, color = ink.copy(.87f))
     }
 }
 
@@ -691,9 +554,9 @@ private fun CountryCodeSelector(
 ) {
     val context = LocalContext.current
     val lang = LanguageManager.currentLang(context)
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val displayText = when {
-        isCustomCountryCode -> stringResource(R.string.custom)
+        isCustomCountryCode -> customCountryCode.ifEmpty { stringResource(R.string.custom) }
         selectedCountryCode.isEmpty() -> ""
         else -> CountryPresets.countries.find { it.code == selectedCountryCode }
             ?.let { "${it.nameFor(lang)} (${it.code})" }
@@ -704,7 +567,7 @@ private fun CountryCodeSelector(
         label = stringResource(R.string.country_code_label),
         value = displayText,
         expanded = isExpanded,
-        iconGlyph = "CN",
+        icon = Icons.Outlined.Public,
         onClick = { onExpandedChange(true) }
     )
 
@@ -712,8 +575,8 @@ private fun CountryCodeSelector(
         ModalBottomSheet(
             onDismissRequest = { onExpandedChange(false) },
             sheetState = sheetState,
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-            shape = KrfrCardShape,
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 1f),
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             tonalElevation = 0.dp
         ) {
             SheetTitle(stringResource(R.string.select_country_title))
@@ -734,7 +597,7 @@ private fun CountryCodeSelector(
                     )
                 }
                 item {
-                    Divider(modifier = Modifier.padding(vertical = 4.dp))
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                     SelectorSheetOption(
                         text = stringResource(R.string.custom),
                         selected = isCustomCountryCode,
@@ -774,6 +637,7 @@ private fun CustomCountryCodeInput(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CarrierSelector(
+    customCarrierName: String,
     selectedCarrier: PresetCarriers.CarrierPreset?,
     selectedCountryCode: String,
     isCustomCountryCode: Boolean,
@@ -790,13 +654,13 @@ private fun CarrierSelector(
             lang = lang
         )
     }
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     SelectField(
         label = stringResource(R.string.carrier_name_label),
-        value = selectedCarrier?.nameFor(lang) ?: "",
+        value = carrierValue(selectedCarrier, customCarrierName),
         expanded = isExpanded,
-        iconGlyph = "OP",
+        icon = Icons.Outlined.CellTower,
         onClick = { onExpandedChange(true) }
     )
 
@@ -804,8 +668,8 @@ private fun CarrierSelector(
         ModalBottomSheet(
             onDismissRequest = { onExpandedChange(false) },
             sheetState = sheetState,
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-            shape = KrfrCardShape,
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 1f),
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             tonalElevation = 0.dp
         ) {
             SheetTitle(stringResource(R.string.select_carrier_title))
@@ -828,6 +692,7 @@ private fun CarrierSelector(
                         is CarrierMenuItem.Option -> {
                             SelectorSheetOption(
                                 text = item.carrier.nameFor(lang),
+                                supportingText = item.carrier.displayName.takeIf { it != item.carrier.nameFor(lang) },
                                 selected = selectedCarrier == item.carrier,
                                 onClick = {
                                     onCarrierSelected(item.carrier)
@@ -836,7 +701,7 @@ private fun CarrierSelector(
                             )
                         }
                         CarrierMenuItem.Divider -> {
-                            Divider(modifier = Modifier.padding(vertical = 4.dp))
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                         }
                     }
                 }
@@ -851,9 +716,14 @@ private fun SelectField(
     label: String,
     value: String,
     expanded: Boolean,
-    iconGlyph: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     onClick: () -> Unit
 ) {
+    val rotation by androidx.compose.animation.core.animateFloatAsState(
+        if (expanded) 180f else 0f, tween(180), label = "expand")
+    val outline by androidx.compose.animation.animateColorAsState(
+        if (expanded) KrfrAdaptive.link() else MaterialTheme.colorScheme.outlineVariant,
+        tween(160), label = "outline")
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -861,29 +731,22 @@ private fun SelectField(
             .background(MaterialTheme.colorScheme.surface)
             .border(
                 width = if (expanded) 1.5.dp else 1.dp,
-                color = if (expanded) KrfrAdaptive.link() else MaterialTheme.colorScheme.outlineVariant,
+                color = outline,
                 shape = KrfrSelectShape
             )
             .clickablePressScale(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .padding(horizontal = 15.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .size(40.dp)
+                .clip(CircleShape)
                 .background(KrfrAdaptive.linkSoft()),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                iconGlyph,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold
-                ),
-                color = KrfrAdaptive.link()
-            )
+            Icon(icon, null, tint = KrfrAdaptive.link(), modifier = Modifier.size(21.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -908,14 +771,14 @@ private fun SelectField(
             modifier = Modifier
                 .size(30.dp)
                 .clip(CircleShape)
-                .background(if (expanded) KrfrAdaptive.linkSoft() else KrfrAdaptive.wash()),
+                .background(if (expanded) KrfrAdaptive.linkSoft() else Color.Transparent),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 Icons.Default.KeyboardArrowDown,
                 contentDescription = null,
                 tint = if (expanded) KrfrAdaptive.link() else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = rotation }
             )
         }
     }
@@ -938,31 +801,20 @@ private fun SelectorSheetOption(
     supportingText: String? = null,
     selected: Boolean = false
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) KrfrAdaptive.linkSoft() else Color.Transparent)
-            .clickableNoIndication(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = if (selected) KrfrAdaptive.link() else MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (!supportingText.isNullOrBlank()) {
-            Text(
-                supportingText,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+    val accent = KrfrAdaptive.link()
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp))
+        .background(if (selected) KrfrAdaptive.linkSoft() else Color.Transparent)
+        .clickablePressScale(onClick).padding(horizontal = 16.dp, vertical = 13.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(text, style = MaterialTheme.typography.titleMedium,
+                color = if (selected) accent else MaterialTheme.colorScheme.onSurface,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (!supportingText.isNullOrBlank()) Text(supportingText,
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 4, overflow = TextOverflow.Ellipsis)
         }
+        if (selected) Icon(Icons.Outlined.CheckCircle, null, tint = accent, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -1004,7 +856,7 @@ private fun buildCarrierMenuItems(
         .filter { it.region.isEmpty() }
         .sortedBy { it.name }
         .forEach { carrier ->
-            result.add(CarrierMenuItem.Option(carrier))
+            result.add(0, CarrierMenuItem.Option(carrier))
         }
 
     return result
@@ -1023,7 +875,8 @@ private fun CustomCarrierNameInput(
 ) {
     OutlinedTextField(
         value = value,
-        onValueChange = onValueChange,
+        onValueChange = { onValueChange(it.filterNot(Char::isISOControl).take(80)) },
+        singleLine = true,
         label = { Text(stringResource(R.string.custom_carrier_hint)) },
         shape = KrfrSelectShape,
         modifier = Modifier.fillMaxWidth()
@@ -1032,7 +885,7 @@ private fun CustomCarrierNameInput(
 
 private fun buildOperationMessage(successMessage: String, warnings: List<String>): String {
     if (warnings.isEmpty()) return successMessage
-    return "$successMessage，${warnings.joinToString("；")}".take(320)
+    return warnings.joinToString(" · ").take(320)
 }
 
 private fun formatErrorMessage(context: Context, error: Throwable): String {
@@ -1051,59 +904,11 @@ private fun ResetAllButton(
     isApplying: Boolean,
     onResetAll: () -> Unit
 ) {
-    GlassSurface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 12.dp),
-        shape = KrfrCardShape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, KrfrAdaptive.linkSoft()),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp
-    ) {
-        Row(
-            modifier = Modifier
-                .clip(KrfrCardShape)
-                .clickablePressScale(onClick = onResetAll)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(KrfrPill)
-                    .background(KrfrAdaptive.linkSoft()),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "↺",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = KrfrAdaptive.link()
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.reset_all),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    stringResource(R.string.reset_all_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Text(
-                if (isApplying) stringResource(R.string.resetting) else stringResource(R.string.reset_btn),
-                modifier = Modifier
-                    .clip(KrfrPill)
-                    .background(if (enabled && !isApplying) KrfrAdaptive.linkSoft() else KrfrAdaptive.wash())
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = if (enabled && !isApplying) KrfrAdaptive.link() else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+    TextButton(onClick = onResetAll, enabled = enabled) {
+        Icon(Icons.Outlined.RestartAlt, null, Modifier.size(17.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(stringResource(if (isApplying) R.string.resetting else R.string.reset_all),
+            style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -1126,70 +931,43 @@ private fun ActionButtons(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        OutlinedButton(
-            onClick = { effectiveSimCard?.let(onReset) },
-            modifier = Modifier
-                .weight(1f)
-                .height(46.dp)
-                .glassButton(
-                    fill = if (isDarkSurface()) Color.White.copy(alpha = 0.10f)
-                    else Color.White.copy(alpha = 0.30f)
-                ),
-            enabled = !isApplyingConfig && effectiveSimCard != null,
-            shape = KrfrPill,
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-            colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                disabledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
-                disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
-            ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        ) {
-            Text(
-                when {
-                    isApplyingConfig && activeAction == "reset" -> stringResource(R.string.resetting)
-                    isApplyingConfig -> stringResource(R.string.please_wait)
-                    else -> stringResource(R.string.reset_config)
-                },
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
-            )
-        }
-
-        Button(
-            onClick = { effectiveSimCard?.let(onSave) },
-            modifier = Modifier
-                .weight(1f)
-                .height(46.dp)
-                .glassButton(fill = KrfrAdaptive.link().copy(alpha = if (isDarkSurface()) 0.42f else 0.34f)),
-            enabled = !isApplyingConfig && effectiveSimCard != null && (
-                (isCustomCountryCode && customCountryCode.length == 2) ||
-                    (!isCustomCountryCode && selectedCountryCode.isNotEmpty()) ||
-                    (selectedCarrier != null &&
-                        (selectedCarrier.name != "自定义" || customCarrierName.isNotEmpty()))
-                ),
-            shape = KrfrPill,
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color.Transparent,
-                contentColor = KrfrAdaptive.onLink(),
-                disabledContainerColor = MaterialTheme.colorScheme.outlineVariant,
-                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-            ),
-            elevation = ButtonDefaults.buttonElevation(
-                defaultElevation = 0.dp,
-                pressedElevation = 0.dp,
-                disabledElevation = 0.dp
-            )
-        ) {
-            Text(
-                when {
-                    isApplyingConfig && activeAction == "save" -> stringResource(R.string.saving)
-                    isApplyingConfig -> stringResource(R.string.please_wait)
-                    else -> stringResource(R.string.save_config)
-                },
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
-            )
+        val canSave = !isApplyingConfig && effectiveSimCard != null &&
+            (!isCustomCountryCode || customCountryCode.length == 2) &&
+            (selectedCarrier?.name != "自定义" || customCarrierName.isNotBlank()) &&
+            (selectedCountryCode.isNotBlank() || selectedCarrier != null)
+        val resetLabel = stringResource(when {
+            isApplyingConfig && activeAction == "reset" -> R.string.resetting
+            isApplyingConfig -> R.string.please_wait
+            else -> R.string.reset_config
+        })
+        val saveLabel = stringResource(when {
+            isApplyingConfig && activeAction == "save" -> R.string.saving
+            isApplyingConfig -> R.string.please_wait
+            else -> R.string.save_config
+        })
+        val reset = { effectiveSimCard?.let(onReset); Unit }
+        val save = { effectiveSimCard?.let(onSave); Unit }
+        val canReset = !isApplyingConfig && effectiveSimCard != null
+        val button = Modifier.weight(1f).heightIn(min = 54.dp)
+        if (LocalUiStyle.current == UiStyle.MIUI) {
+            MiuiButton(resetLabel, reset, button, enabled = canReset)
+            MiuiButton(saveLabel, save, button, enabled = canSave, colors = MiuiButtons.textButtonColorsPrimary())
+        } else {
+            val glass = LocalUiStyle.current == UiStyle.LIQUID_GLASS
+            OutlinedButton(onClick = reset, enabled = canReset, contentPadding = PaddingValues(8.dp),
+                modifier = button.background(MaterialTheme.colorScheme.surface, KrfrPill),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) { Icon(Icons.Outlined.RestartAlt, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(resetLabel) }
+            Button(onClick = save, enabled = canSave, contentPadding = PaddingValues(8.dp),
+                modifier = if (glass && canSave) button.glassButton(KrfrAdaptive.link().copy(alpha = 0.86f)) else button,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (glass) Color.Transparent else KrfrAdaptive.link(),
+                    contentColor = KrfrAdaptive.onLink(),
+                    disabledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+                    disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(.43f)
+                )
+            ) { Icon(Icons.Outlined.Check, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(saveLabel) }
         }
     }
 }

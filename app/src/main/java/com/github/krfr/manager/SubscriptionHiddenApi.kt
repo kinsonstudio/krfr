@@ -60,6 +60,15 @@ internal object SubscriptionHiddenApi {
         )
     }
 
+    // Use the existing source priority. Unknown overloads must not rename another SIM.
+    fun writeAutomaticLabel(subId: Int, display: String, source: Int) {
+        val service = getISub() ?: error("ISub unavailable")
+        val method = service.javaClass.getMethod("setDisplayNameUsingSrc", String::class.java,
+            Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+        invoke(method, service, display, subId, source)
+        verifySimDisplayName(subId, display)
+    }
+
     /** 通道 A：普通反射遍历 ISub（代理类 + 接口类），方法名 setDisplayName / setDisplayNameUsingSrc，动态签名。 */
     private fun invokeISubSetDisplayName(subId: Int, display: String) {
         val iSub = getISub() ?: throw IllegalStateException("ISub 不可用")
@@ -109,7 +118,7 @@ internal object SubscriptionHiddenApi {
         }.getOrDefault(emptyList())
         val candidates = (iSubExt.javaClass.methods.toList() + interfaceMethods)
             .distinctBy { it.name + it.parameterTypes.joinToString(",") { c -> c.name } }
-            .filter { it.name.contains("isplay", ignoreCase = true) }
+            .filter { it.name == "setDisplayName" || it.name == "setDisplayNameUsingSrc" }
         for (method in candidates) {
             val args = buildDisplayNameArgs(method.parameterTypes, subId, display) ?: continue
             try {
@@ -136,7 +145,7 @@ internal object SubscriptionHiddenApi {
             when (types[i]) {
                 Long::class.javaPrimitiveType, java.lang.Long::class.java ->
                     result.add(2L) // NAME_SOURCE_USER_INPUT
-                Int::class.javaPrimitiveType, Integer::class.java -> result.add(1)
+                Int::class.javaPrimitiveType, Integer::class.java -> result.add(2)
                 String::class.java -> result.add("com.android.shell")
                 else -> return null
             }
@@ -223,6 +232,10 @@ internal object SubscriptionHiddenApi {
         }
     }
 
+    // A retry for a previous save must not reapply its brand after reset or a second save.
+    private class SyncState { var generation = 0L }
+    private val states = java.util.concurrent.ConcurrentHashMap<Int, SyncState>()
+
     private fun scheduleSync(
         context: Context,
         subId: Int,
@@ -232,6 +245,8 @@ internal object SubscriptionHiddenApi {
         retryDelays: LongArray = if (carrierName == null) RESTORE_RETRY_DELAYS_MS else RETRY_DELAYS_MS
     ) {
         val appContext = context.applicationContext
+        val state = states.computeIfAbsent(subId) { SyncState() }
+        val generation = synchronized(state) { ++state.generation }
         val worker = Runnable {
             syncShellIdentity.set(useShellIdentity)
             try {
@@ -242,7 +257,11 @@ internal object SubscriptionHiddenApi {
                     }
                     var syncSucceeded = false
                     runCatching {
-                        applySync(appContext, subId, carrierName)
+                        synchronized(state) {
+                            if (state.generation != generation) return@Runnable
+                            if (attempt > 0 && carrierName != null && verifyCarrierName(subId, carrierName)) return@Runnable
+                            applySync(appContext, subId, carrierName, notify = attempt == 0)
+                        }
                         syncSucceeded = true
                     }.onFailure {
                         Log.w(TAG, "sync attempt ${attempt + 1} failed subId=$subId", it)
@@ -251,7 +270,7 @@ internal object SubscriptionHiddenApi {
                     if (
                         (carrierName == null && syncSucceeded) ||
                             (carrierName != null &&
-                                (verifyCarrierName(subId, carrierName) || verifyOperatorBrand(subId, carrierName)))
+                                (verifyCarrierName(subId, carrierName)))
                     ) {
                         if (carrierName != null) {
                             Log.i(
@@ -285,9 +304,10 @@ internal object SubscriptionHiddenApi {
     private fun applySync(
         context: Context,
         subId: Int,
-        carrierName: String?
+        carrierName: String?,
+        notify: Boolean
     ) {
-        runCatching { notifyConfigChangedForSubId(subId) }
+        if (notify) runCatching { notifyConfigChangedForSubId(subId) }
             .onFailure { Log.w(TAG, "notifyConfigChangedForSubId($subId) failed", it) }
 
         if (carrierName == null) {
@@ -299,10 +319,15 @@ internal object SubscriptionHiddenApi {
         setCarrierName(context, subId, carrierName)
     }
 
+    private val hasOplusService by lazy {
+        runCatching { Class.forName(ISUB_EXT) }.isSuccess ||
+            runCatching { Class.forName(OPLUS_TELEPHONY_INTERNAL) }.isSuccess
+    }
+
     private fun setCarrierName(context: Context, subId: Int, carrierName: String) {
         val errors = mutableListOf<Throwable>()
 
-        if (syncShellIdentity.get()) {
+        if (syncShellIdentity.get() == true) {
             runCatching { setOperatorBrandOverrideViaTelephonyManager(context, subId, carrierName) }
                 .onSuccess {
                     Log.i(TAG, "setCarrierName via TelephonyManager subId=$subId name=$carrierName")
@@ -314,10 +339,14 @@ internal object SubscriptionHiddenApi {
         runCatching { setOperatorBrandOverrideViaITelephony(subId, carrierName) }
             .onSuccess {
                 Log.i(TAG, "setCarrierName via ITelephony subId=$subId name=$carrierName")
-                return
+                if (verifyCarrierName(subId, carrierName) || !hasOplusService) return
             }
             .onFailure { errors.add(it) }
 
+        if (!hasOplusService) {
+            if (verifyCarrierName(subId, carrierName)) return
+            throw errors.lastOrNull() ?: IllegalStateException("Brand not confirmed")
+        }
         runCatching { setCarrierNameViaOplusInternalExt(subId, carrierName) }
             .onSuccess {
                 Log.i(TAG, "setCarrierName via IOplusTelephonyInternalExt subId=$subId name=$carrierName")
@@ -327,7 +356,7 @@ internal object SubscriptionHiddenApi {
 
         runCatching { triggerOppoSpnRefreshViaInternalExt(subId) }
             .onSuccess {
-                if (verifyCarrierName(subId, carrierName) || verifyOperatorBrand(subId, carrierName)) {
+                if (verifyCarrierName(subId, carrierName)) {
                     Log.i(TAG, "carrierName refreshed via IOplusTelephonyInternalExt.updateSpn subId=$subId")
                     return
                 }
@@ -337,7 +366,7 @@ internal object SubscriptionHiddenApi {
 
         runCatching { triggerOplusCarrierNameOverrideViaInternalExt(subId, carrierName) }
             .onSuccess {
-                if (verifyCarrierName(subId, carrierName) || verifyOperatorBrand(subId, carrierName)) {
+                if (verifyCarrierName(subId, carrierName)) {
                     Log.i(TAG, "carrierName refreshed via IOplusCarrierNameOverride subId=$subId")
                     return
                 }
@@ -347,7 +376,7 @@ internal object SubscriptionHiddenApi {
 
         runCatching { triggerOppoSpnRefresh(context, subId) }
             .onSuccess {
-                if (verifyCarrierName(subId, carrierName) || verifyOperatorBrand(subId, carrierName)) {
+                if (verifyCarrierName(subId, carrierName)) {
                     Log.i(TAG, "carrierName refreshed via OplusFeatureCache subId=$subId name=$carrierName")
                     return
                 }
@@ -373,7 +402,7 @@ internal object SubscriptionHiddenApi {
     private fun clearCarrierName(context: Context, subId: Int) {
         val errors = mutableListOf<Throwable>()
 
-        if (syncShellIdentity.get()) {
+        if (syncShellIdentity.get() == true) {
             runCatching { setOperatorBrandOverrideViaTelephonyManager(context, subId, null) }
                 .onSuccess {
                     Log.i(TAG, "cleared carrier name via TelephonyManager subId=$subId")
@@ -389,6 +418,7 @@ internal object SubscriptionHiddenApi {
             }
             .onFailure { errors.add(it) }
 
+        if (!hasOplusService) throw errors.lastOrNull() ?: IllegalStateException("Brand clear not confirmed")
         runCatching { setCarrierNameViaOplusInternalExt(subId, null) }
             .onSuccess {
                 Log.i(TAG, "cleared carrier name via IOplusTelephonyInternalExt subId=$subId")
@@ -478,7 +508,7 @@ internal object SubscriptionHiddenApi {
             "getOplusCarrierNameOverride"
         ) ?: throw IllegalStateException("getOplusCarrierNameOverride returned null")
 
-        val config = TelephonyHiddenApi.getConfigForSubId("com.android.shell", subId)
+        val config = TelephonyHiddenApi.getConfigForSubId(subId)
         var invoked = false
         listOf("updateSpn", "setSpnFromConfig", "refreshSpn", "updateCarrierName").forEach { methodName ->
             invokeFirstMatching(
@@ -535,7 +565,7 @@ internal object SubscriptionHiddenApi {
     }
 
     private fun wrapBinder(binder: IBinder): IBinder {
-        return if (syncShellIdentity.get()) binder else ShizukuBinderWrapper(binder)
+        return if (syncShellIdentity.get() == true) binder else ShizukuBinderWrapper(binder)
     }
 
     private fun getIOplusTelephonyInternalExt(): Any? {
@@ -575,7 +605,7 @@ internal object SubscriptionHiddenApi {
         val phoneId = getPhoneIdForSubId(subId)
         val feature = getOplusCarrierNameOverride()
             ?: throw IllegalStateException("OplusCarrierNameOverride unavailable")
-        val config = TelephonyHiddenApi.getConfigForSubId(context.packageName, subId)
+        val config = TelephonyHiddenApi.getConfigForSubId(subId)
 
         var invoked = false
         feature.javaClass.methods.filter {
@@ -670,7 +700,7 @@ internal object SubscriptionHiddenApi {
         }
     }
 
-    private fun readOperatorBrand(subId: Int): String? {
+    internal fun readOperatorBrand(subId: Int): String? {
         return runCatching {
             val iTelephony = getITelephony() ?: return null
             val method = findInterfaceMethods(ITELEPHONY, methodName = "getOperatorBrandOverride")
@@ -695,7 +725,7 @@ internal object SubscriptionHiddenApi {
         }.getOrNull()?.takeIf { it.isNotBlank() }
     }
 
-    private fun getActiveSubscriptionInfo(subId: Int): Any? {
+    internal fun getActiveSubscriptionInfo(subId: Int): Any? {
         val iSub = getISub() ?: return null
         val method = iSub.javaClass.methods.firstOrNull { candidate ->
             candidate.name == "getActiveSubscriptionInfo" &&

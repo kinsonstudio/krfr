@@ -15,11 +15,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -108,7 +109,7 @@ fun SettingsScreen(
     val restoreLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+        if (uri == null || !OperationState.begin()) return@rememberLauncherForActivityResult
         coroutineScope.launch {
             isBusy = true
             runCatching {
@@ -135,6 +136,7 @@ fun SettingsScreen(
                 }
                 LogStore.e(LogTexts.t("backup_restore_failed", it.message.orEmpty()))
             }
+            OperationState.end()
             isBusy = false
         }
     }
@@ -159,6 +161,15 @@ fun SettingsScreen(
                 logoText = "SE"
             )
 
+            com.github.krfr.ui.components.SignalPanel {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("krfr", modifier = Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+                    Text("v$currentVersion", style = MaterialTheme.typography.titleMedium)
+                }
+                Spacer(Modifier.height(5.dp))
+                Text(if (BuildConfig.OSS) "KinsonStudio  /  OSS" else "KinsonStudio  /  Android",
+                    style = MaterialTheme.typography.bodySmall)
+            }
             if (!BuildConfig.OSS) {
             SectionLabel(stringResource(R.string.sec_config_data))
             GlassSurface(
@@ -179,7 +190,7 @@ fun SettingsScreen(
                             if (!isBusy) backupLauncher.launch("krfr_backup_${System.currentTimeMillis() / 1000}.json")
                         }
                     )
-                    Divider(color = MaterialTheme.colorScheme.outlineVariant)
+                    HorizontalDivider(modifier = Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     ActionRow(
                         icon = { IconBox(Icons.Filled.Download, stringResource(R.string.import_cd)) },
                         title = stringResource(R.string.restore_backup),
@@ -212,7 +223,7 @@ fun SettingsScreen(
                             showLogDialog = true
                         }
                     )
-                    Divider(color = MaterialTheme.colorScheme.outlineVariant)
+                    HorizontalDivider(modifier = Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -260,26 +271,6 @@ fun SettingsScreen(
                 shadowElevation = 0.dp
             ) {
                 Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(stringResource(R.string.current_version), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(
-                                "v$currentVersion",
-                                style = MaterialTheme.typography.bodyLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = KrfrAdaptive.link()
-                                )
-                            )
-                        }
-                        StatusPill("krfr", "info")
-                    }
-                    Divider(color = MaterialTheme.colorScheme.outlineVariant)
             if (!BuildConfig.OSS) {
                     Row(
                         modifier = Modifier
@@ -315,7 +306,7 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.check_update), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                             updateMessage?.let {
                                 Text(
@@ -330,7 +321,7 @@ fun SettingsScreen(
                             if (isCheckingUpdate) "info" else "plain"
                         )
                     }
-                    Divider(color = MaterialTheme.colorScheme.outlineVariant)
+                    HorizontalDivider(modifier = Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant)
             }
                     Row(
                         modifier = Modifier
@@ -488,7 +479,7 @@ private fun ActionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickableNoIndication(onClick = onClick)
+            .clickableNoIndication { if (enabled) onClick() }
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -506,10 +497,9 @@ private fun ActionRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        StatusPill(
-            if (enabled) stringResource(R.string.status_available) else stringResource(R.string.status_processing),
-            if (enabled) "info" else "plain"
-        )
+        if (enabled) androidx.compose.material3.Icon(Icons.Filled.ChevronRight, null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        else StatusPill(stringResource(R.string.status_processing), "plain")
     }
 }
 
@@ -524,9 +514,9 @@ private fun IconBox(
         contentDescription = description,
         tint = tint,
         modifier = Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(KrfrAdaptive.linkSoft())
+            .size(40.dp)
+            .clip(RoundedCornerShape(15.dp))
+            .background(tint.copy(alpha = .12f))
             .padding(8.dp)
     )
 }

@@ -101,7 +101,7 @@ fun PersonalizeScreen(
         if (uri == null) return@rememberLauncherForActivityResult
         coroutineScope.launch {
             runCatching {
-                val target = File(appContext.filesDir, "custom_bg.png")
+                val target = File(appContext.filesDir, "custom_bg_${System.nanoTime()}.png")
                 withContext(Dispatchers.IO) {
                     val input = appContext.contentResolver.openInputStream(uri)
                         ?: error("cannot open image")
@@ -110,7 +110,7 @@ fun PersonalizeScreen(
                         val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
                         android.graphics.BitmapFactory.decodeStream(ins, null, bounds)
                         var sample = 1
-                        while (bounds.outWidth / sample > 1440) sample *= 2
+                        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1920) sample *= 2
                         input.close()
                         val input2 = appContext.contentResolver.openInputStream(uri) ?: error("cannot open image")
                         input2.use { ins2 ->
@@ -118,7 +118,7 @@ fun PersonalizeScreen(
                             val bitmap = android.graphics.BitmapFactory.decodeStream(ins2, null, decodeOpts)
                                 ?: error("decode failed")
                             target.outputStream().use { out ->
-                                bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+                                check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out))
                             }
                             bitmap.recycle()
                         }
@@ -126,6 +126,12 @@ fun PersonalizeScreen(
                 }
                 SettingsStore.writeBackgroundPath(appContext, target.absolutePath)
                 onBackgroundPathChange(target.absolutePath)
+                withContext(Dispatchers.IO) {
+                    backgroundPath?.let { File(it) }?.takeIf {
+                        it.parentFile == appContext.filesDir && it.name.startsWith("custom_bg_") &&
+                            it.extension == "png" && it != target
+                    }?.delete()
+                }
                 statusIsError = false
                 statusMessage = context.getString(R.string.bg_picked_ok)
             }.onFailure {
@@ -508,6 +514,26 @@ private fun currentLangLabel(appLang: String?): String {
 }
 
 @Composable
+private fun ChoiceIndicator(selected: Boolean, onClick: () -> Unit) {
+    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+        when (com.github.krfr.ui.theme.LocalUiStyle.current) {
+            UiStyle.MIUI -> top.yukonga.miuix.kmp.basic.RadioButton(selected, onClick)
+            UiStyle.NATIVE -> RadioButton(selected, onClick = null)
+            UiStyle.LIQUID_GLASS -> {
+                val ratio by animateFloatAsState(if (selected) 1f else 0f,
+                    spring(dampingRatio = 0.82f, stiffness = 520f), label = "choice")
+                Box(Modifier.size(21.dp).border(1.5.dp, if (selected) KrfrAdaptive.link()
+                    else MaterialTheme.colorScheme.onSurfaceVariant, CircleShape),
+                    contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(13.dp).graphicsLayer { scaleX = ratio; scaleY = ratio }
+                        .background(KrfrAdaptive.link(), CircleShape))
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun LanguageRow(
     value: String,
     label: String,
@@ -518,22 +544,15 @@ private fun LanguageRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickableNoIndication(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(
-            selected = selected,
-            onClick = onClick,
-            colors = RadioButtonDefaults.colors(
-                selectedColor = KrfrAdaptive.link(),
-                unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        )
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = if (selected) KrfrAdaptive.link() else MaterialTheme.colorScheme.onSurface
-        )
+        Text(value.substringAfter("-").uppercase(), style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(42.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f),
+            color = if (selected) KrfrAdaptive.link() else MaterialTheme.colorScheme.onSurface)
+        ChoiceIndicator(selected, onClick)
     }
 }
 
@@ -599,14 +618,7 @@ private fun ModeRow(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(
-            selected = selected,
-            onClick = onClick,
-            colors = RadioButtonDefaults.colors(
-                selectedColor = KrfrAdaptive.link(),
-                unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        )
+        ChoiceIndicator(selected, onClick)
         val titleColor by animateColorAsState(
             targetValue = if (selected) KrfrAdaptive.link() else MaterialTheme.colorScheme.onSurface,
             animationSpec = tween(220),
@@ -767,17 +779,13 @@ private fun UiStyleOption(
 ) {
     val dark = isDarkSurface()
     val primary = KrfrAdaptive.link()
-    val radius = RoundedCornerShape(16.dp)
+    val radius = RoundedCornerShape(18.dp)
     val borderColor by animateColorAsState(
         targetValue = if (selected) primary else MaterialTheme.colorScheme.outlineVariant,
         animationSpec = tween(220),
         label = "ui-style-border"
     )
-    val borderWidth by animateDpAsState(
-        targetValue = if (selected) 1.5.dp else 1.dp,
-        animationSpec = tween(220),
-        label = "ui-style-border-width"
-    )
+    val borderWidth = 1.5.dp
     val optionBg by animateColorAsState(
         targetValue = if (selected) primary.copy(alpha = if (dark) 0.16f else 0.09f) else Color.Transparent,
         animationSpec = tween(220),
@@ -800,17 +808,17 @@ private fun UiStyleOption(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(74.dp)
+                    .height(98.dp)
                     .clip(RoundedCornerShape(11.dp))
             ) {
                 StylePreview(style = style, dark = dark)
             }
-            if (style == UiStyle.LIQUID_GLASS) {
-                NewBadge(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 3.dp, y = (-8).dp)
-                )
+            androidx.compose.animation.AnimatedVisibility(selected, modifier = Modifier.align(Alignment.TopEnd),
+                enter = androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut()) {
+                Icon(Icons.Rounded.CheckCircle, null, tint = primary,
+                modifier = Modifier.padding(4.dp).size(20.dp)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 1f), CircleShape))
             }
         }
         Spacer(modifier = Modifier.height(7.dp))
@@ -823,206 +831,35 @@ private fun UiStyleOption(
                 label,
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = if (selected) primary else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1
+                maxLines = 2
             )
-            if (selected) {
-                Icon(
-                    Icons.Rounded.CheckCircle,
-                    contentDescription = null,
-                    tint = primary,
-                    modifier = Modifier.size(13.dp)
-                )
-            }
         }
     }
 }
 
-/** 两种风格的小样：玻璃版画悬浮胶囊，原生版画实心导航栏 */
+/** 配置页三种风格的缩略预览。 */
 @Composable
 private fun StylePreview(style: UiStyle, dark: Boolean) {
-    val cardRadius = RoundedCornerShape(6.dp)
-    if (style == UiStyle.MIUI) {
-        // MIUI 小样：灰底 + 白卡 + 大标题 + 无指示器底栏
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(if (dark) Color(0xFF0F1013) else Color(0xFFF2F3F5))
-        ) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 9.dp, vertical = 7.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                // 大标题条
-                Box(
-                    Modifier
-                        .width(38.dp)
-                        .height(7.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(if (dark) Color(0xFFEDEEF0) else Color(0xFF14171C))
-                )
-                Spacer(Modifier.height(1.dp))
-                repeat(2) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(16.dp)
-                            .clip(RoundedCornerShape(5.dp))
-                            .background(if (dark) Color(0xFF1B1D21) else Color.White)
-                    )
-                }
-            }
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(16.dp)
-                    .background(if (dark) Color(0xFF15171A) else Color.White),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                repeat(4) { index ->
-                    Box(
-                        Modifier
-                            .size(if (index == 0) 6.dp else 4.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (index == 0) KrfrAdaptive.link()
-                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                            )
-                    )
-                }
-            }
+    val glass = style == UiStyle.LIQUID_GLASS
+    val native = style == UiStyle.NATIVE
+    val tile = if (dark) Color(0xFF303A51) else Color.White
+    val ground = if (dark) Color(0xFF101523) else Color(0xFFE9EFF7)
+    val accent = if (dark) Color(0xFF88BAFF) else Color(0xFF2A60C9)
+    val shape = RoundedCornerShape(if (native) 3.dp else 6.dp)
+    Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(
+        listOf(ground, if (glass) accent.copy(.38f) else ground))).padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Box(Modifier.fillMaxWidth(.48f).height(5.dp).background(MaterialTheme.colorScheme.onSurface, shape))
+        Box(Modifier.fillMaxWidth().height(26.dp).background(
+            if (native) accent.copy(.24f) else Color(0xFF233F73), shape).padding(6.dp)) {
+            Box(Modifier.fillMaxWidth(.52f).height(4.dp).background(if (native) accent else Color.White, shape))
         }
-        return
-    }
-
-    if (style == UiStyle.LIQUID_GLASS) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            if (dark) Color(0xFF102A4A) else Color(0xFFA9D4FF),
-                            if (dark) Color(0xFF173A63) else Color(0xFF2F7BE8)
-                        )
-                    )
-                )
-        ) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 9.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                repeat(2) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(15.dp)
-                            .clip(cardRadius)
-                            .background(Color.White.copy(alpha = if (dark) 0.14f else 0.38f))
-                            .border(0.7.dp, Color.White.copy(alpha = if (dark) 0.20f else 0.55f), cardRadius)
-                    )
-                }
-            }
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 10.dp)
-                    .padding(bottom = 6.dp)
-                    .fillMaxWidth()
-                    .height(17.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = if (dark) 0.16f else 0.30f))
-                    .border(0.8.dp, Color.White.copy(alpha = if (dark) 0.45f else 0.80f), CircleShape)
-                    .padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                repeat(4) {
-                    Box(
-                        Modifier
-                            .size(3.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.92f))
-                    )
-                }
-            }
+        repeat(2) {
+            Box(Modifier.fillMaxWidth().height(12.dp).background(tile.copy(if (glass) .55f else 1f), shape))
         }
-    } else {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-        ) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 9.dp, vertical = 8.dp)
-                    .padding(bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                repeat(2) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(15.dp)
-                            .clip(cardRadius)
-                            .background(MaterialTheme.colorScheme.surface)
-                            .border(0.7.dp, MaterialTheme.colorScheme.outlineVariant, cardRadius)
-                    )
-                }
-            }
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(20.dp)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 10.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                repeat(4) { index ->
-                    Box(
-                        Modifier
-                            .size(if (index == 0) 9.dp else 4.dp)
-                            .clip(if (index == 0) CircleShape else CircleShape)
-                            .background(
-                                if (index == 0) KrfrAdaptive.link().copy(alpha = 0.85f)
-                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                            )
-                    )
-                }
-            }
+        Row(Modifier.fillMaxWidth().height(7.dp).background(if (glass) tile.copy(.7f) else tile, shape),
+            horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            repeat(4) { Box(Modifier.size(4.dp).background(if (it == 0) accent else accent.copy(.3f), CircleShape)) }
         }
-    }
-}
-
-@Composable
-private fun NewBadge(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .shadow(3.dp, CircleShape)
-            .clip(CircleShape)
-            .background(
-                Brush.linearGradient(listOf(Color(0xFF4FA8FF), Color(0xFF0A7AFF)))
-            )
-            .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape)
-            .padding(horizontal = 7.dp, vertical = 1.5.dp)
-    ) {
-        Text(
-            stringResource(R.string.badge_new),
-            color = Color.White,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.2.sp
-            ),
-            maxLines = 1
-        )
     }
 }

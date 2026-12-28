@@ -1,5 +1,5 @@
 package com.github.krfr.manager
-import com.github.krfr.manager.LogTexts
+import com.github.krfr.R
 
 // 单 APK：Shizuku 直连 CarrierConfig，受限时委托 shell 权限回退；不用 am instrument shell（会 force-stop 闪退）。
 
@@ -18,7 +18,6 @@ import rikka.shizuku.ShizukuBinderWrapper
 import java.io.InputStream
 
 object CarrierConfigManager {
-    private val PHONE_ID_PATTERN = Regex("""^Phone Id = (\d+)""")
     private const val PREFS_SESSION = "krfr_session"
     private const val KEY_CLEARED_BOOT_COUNT = "cleared_boot_count"
 
@@ -47,7 +46,8 @@ object CarrierConfigManager {
         HiddenApiBypass.addHiddenApiExemptions("I")
     }
 
-    fun getSimCards(context: Context): List<SimCardInfo> {
+    fun getSimCards(context: Context, forceRefresh: Boolean = false): List<SimCardInfo> {
+        if (forceRefresh) invalidateReadCaches()
         val startedAt = System.currentTimeMillis()
         // 注意：不在这里把 dumpsys 快照写进 prefs（rememberLiveOverrides）。
         // 还原后 dumpsys 短暂残留旧值会被误记，开机回写会让已还原的覆盖“复活”。
@@ -82,7 +82,10 @@ object CarrierConfigManager {
                 }
             }
             // 关键：loader 在还原后可能返回含"国家码=空"键的合并配置，视为无覆盖
-            val config = normalizeCoverage(rawConfig)
+            // The merged bundle can contain a factory override (e.g. T-Mobile on AVD).
+            val saved = context.getSharedPreferences(PREFS_SESSION, Context.MODE_PRIVATE)
+            val config = if (configSource == "dumpsys") normalizeCoverage(rawConfig)
+                else CarrierReadback.merged(rawConfig, saved.getString("sub_${subId}_name", null))
             val carrierName = getCarrierNameBySubId(
                 context,
                 subId,
@@ -93,25 +96,22 @@ object CarrierConfigManager {
             if (config.isNotEmpty()) {
                 LogStore.i(LogTexts.t("sim_override_state", slot, subId, configSource, config))
             }
-            simCards.add(SimCardInfo(slot, subId, carrierName, config))
+            val names = config["运营商名称"]?.let { readNames(context, subId) }
+            simCards.add(SimCardInfo(slot, subId, carrierName, config,
+                names?.carrier, names?.display, names?.spn))
         }
 
         LogStore.i(LogTexts.t("sim_read_done", System.currentTimeMillis() - startedAt, simCards.size))
         return simCards
     }
 
-    /** 是否包含有效覆盖内容（至少一个非空白值） */
-    private fun hasEffectiveCoverage(config: Map<String, String>): Boolean =
-        config.values.any { it.isNotBlank() }
-
-    /** 全空值的配置视为无覆盖（还原后 loader 可能返回含空国家码键的合并配置） */
-    private fun normalizeCoverage(config: Map<String, String>): Map<String, String> =
-        if (hasEffectiveCoverage(config)) config else emptyMap()
+    private fun normalizeCoverage(config: Map<String, String>) = CarrierReadback.normalize(config)
 
     /**
      * 每次开机后首次把已保存的卡1/卡2覆盖写回去（不清空）。
      * 同一开机周期内不重复全量回写，避免打断当前会话刚保存的设置。
      */
+    @Synchronized
     fun ensureClearedAfterReboot(context: Context): Boolean {
         if (!ShizukuHelper.hasPermission()) {
             return false
@@ -126,14 +126,14 @@ object CarrierConfigManager {
         if (bootCount == lastCleared) {
             return false
         }
-        reapplySavedOverrides(context, prefs)
+        if (!reapplySavedOverrides(context, prefs)) return false
         prefs.edit().putInt(KEY_CLEARED_BOOT_COUNT, bootCount).apply()
         orphanScrubDone = true
         return true
     }
 
     /**
-     * 对全部 SIM 执行还原。两张卡并行处理，每张卡只走一遍完整流程
+     * 对全部 SIM 执行还原。依次处理，避免并发切换进程的 shell 身份，每张卡只走一遍完整流程
      * （resetCarrierConfig 内部已含覆盖清除 + SPN 同步 + 生效确认），
      * 不再叠加第二/第三段重复的阻塞同步，避免还原卡几十秒。
      */
@@ -142,24 +142,22 @@ object CarrierConfigManager {
             throw IllegalStateException("Shizuku 未启动或未授权")
         }
         val startedAt = System.currentTimeMillis()
-        val executor = java.util.concurrent.Executors.newFixedThreadPool(2)
-        val futures = (0..1).mapNotNull { slotIndex ->
-            val subId = getSubIdForSlotViaApi(context, slotIndex) ?: return@mapNotNull null
-            executor.submit<Unit> { resetCarrierConfig(context, subId) }
-        }
+        invalidateReadCaches()
+        val slots = getIsubSnapshotByDumpsys(context)?.slotToSubId.orEmpty()
+        val active = (0..1).mapNotNull { slots[it] ?: getSubIdForSlotViaApi(context, it) }.distinct()
+        check(active.isNotEmpty()) { LanguageManager.applyLocale(context).getString(R.string.no_sim) }
         var failures = 0
-        try {
-            futures.forEach { future ->
-                runCatching { future.get() }.onFailure {
-                    failures++
-                    LogStore.e(LogTexts.t("reset_failed", it.message.orEmpty()))
-                }
+        for (subId in active) {
+            runCatching {
+                val result = resetCarrierConfig(context, subId)
+                check(result.warnings.isEmpty()) { result.warnings.joinToString() }
+            }.onFailure {
+                failures++
+                LogStore.e(LogTexts.t("reset_failed", it.message.orEmpty()))
             }
-        } finally {
-            executor.shutdown()
         }
         invalidateReadCaches()
-        LogStore.i(LogTexts.t("reset_all_done", System.currentTimeMillis() - startedAt, futures.size))
+        LogStore.i(LogTexts.t("reset_all_done", System.currentTimeMillis() - startedAt, active.size))
         if (failures > 0) {
             throw IllegalStateException("有 $failures 张卡还原失败，请查看运行日志")
         }
@@ -182,63 +180,60 @@ object CarrierConfigManager {
         countryCode: String?,
         carrierName: String?
     ) {
-        val slot = slotIndexForSubId(context, subId) ?: return
-        context.getSharedPreferences(PREFS_SESSION, Context.MODE_PRIVATE).edit()
-            .putBoolean("slot_${slot}_set", true)
-            .putString("slot_${slot}_cc", countryCode.orEmpty())
-            .putString("slot_${slot}_name", carrierName.orEmpty())
-            .apply()
+        val slot = slotIndexForSubId(context, subId)
+        val edit = context.getSharedPreferences(PREFS_SESSION, Context.MODE_PRIVATE).edit()
+            .putBoolean("sub_${subId}_set", true)
+            .putInt("applied_$subId", Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1))
+            .putString("sub_${subId}_cc", countryCode.orEmpty())
+            .putString("sub_${subId}_name", carrierName.orEmpty())
+        if (slot != null) edit.remove("slot_${slot}_set")
+        edit.apply()
     }
 
     private fun clearSavedOverride(context: Context, subId: Int) {
-        val slot = slotIndexForSubId(context, subId) ?: return
-        context.getSharedPreferences(PREFS_SESSION, Context.MODE_PRIVATE).edit()
-            .putBoolean("slot_${slot}_set", false)
-            .remove("slot_${slot}_cc")
-            .remove("slot_${slot}_name")
-            .apply()
+        val slot = slotIndexForSubId(context, subId)
+        val edit = context.getSharedPreferences(PREFS_SESSION, Context.MODE_PRIVATE).edit()
+            .remove("sub_${subId}_set").remove("sub_${subId}_cc").remove("sub_${subId}_name")
+        if (slot != null) edit.remove("slot_${slot}_set")
+        edit.apply()
     }
 
-    private fun rememberLiveOverrides(
-        context: Context,
-        configsByPhoneId: Map<Int, Map<String, String>>
-    ) {
-        val prefs = context.getSharedPreferences(PREFS_SESSION, Context.MODE_PRIVATE)
-        val editor = prefs.edit()
-        var changed = false
-        for (slotIndex in 0..1) {
-            val config = configsByPhoneId[slotIndex] ?: continue
-            val countryCode = config["国家码"].orEmpty()
-            val carrierName = config["运营商名称"].orEmpty()
-            if (countryCode.isEmpty() && carrierName.isEmpty()) {
+    private fun reapplySavedOverrides(context: Context, prefs: android.content.SharedPreferences): Boolean {
+        val mapping = getIsubSnapshotByDumpsys(context)?.slotToSubId.orEmpty()
+        val pending = prefs.all.filter { (k, v) -> k.startsWith("sub_") && k.endsWith("_set") && v == true }
+            .keys.toMutableSet()
+        var complete = true
+        for (slot in 0..1) {
+            val subId = mapping[slot] ?: getSubIdForSlotViaApi(context, slot)
+            if (subId == null) {
+                if (prefs.getBoolean("slot_${slot}_set", false)) complete = false
                 continue
             }
-            editor.putBoolean("slot_${slotIndex}_set", true)
-            editor.putString("slot_${slotIndex}_cc", countryCode)
-            editor.putString("slot_${slotIndex}_name", carrierName)
-            changed = true
-        }
-        if (changed) {
-            editor.apply()
-        }
-    }
-
-    private fun reapplySavedOverrides(
-        context: Context,
-        prefs: android.content.SharedPreferences
-    ) {
-        for (slotIndex in 0..1) {
-            if (!prefs.getBoolean("slot_${slotIndex}_set", false)) {
-                continue
+            val prefix = when {
+                pending.remove("sub_${subId}_set") -> "sub_$subId"
+                // Old versions saved by slot only. Adopt only if the live configuration still matches.
+                prefs.getBoolean("slot_${slot}_set", false) -> {
+                    val old = mapOf("国家码" to prefs.getString("slot_${slot}_cc", "").orEmpty(),
+                        "运营商名称" to prefs.getString("slot_${slot}_name", "").orEmpty())
+                    if (!CarrierReadback.matches(getCurrentConfigsByDumpsys()[slot], old)) {
+                        LogStore.w("SIM ${slot + 1}: " + LanguageManager.applyLocale(context).getString(R.string.legacy_resave))
+                        continue
+                    }
+                    "slot_$slot"
+                }
+                else -> continue
             }
-            val subId = getSubIdForSlotViaApi(context, slotIndex) ?: continue
-            val countryCode = prefs.getString("slot_${slotIndex}_cc", null)?.takeIf { it.isNotEmpty() }
-            val carrierName = prefs.getString("slot_${slotIndex}_name", null)?.takeIf { it.isNotEmpty() }
-            if (countryCode == null && carrierName == null) {
-                continue
-            }
-            runCatching { setCarrierConfig(context, subId, countryCode, carrierName) }
+            val cc = prefs.getString("${prefix}_cc", null)?.takeIf { it.isNotBlank() }
+            val name = prefs.getString("${prefix}_name", null)?.takeIf { it.isNotBlank() }
+            if (cc == null && name == null || prefs.getInt("applied_$subId", -2) ==
+                Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)) continue
+            runCatching { setCarrierConfig(context, subId, cc, name) }
+                .onFailure {
+                    complete = false
+                    LogStore.w(LogTexts.t("boot_write_failed", it.message.orEmpty()))
+                }
         }
+        return complete && pending.isEmpty()
     }
 
     /**
@@ -254,7 +249,7 @@ object CarrierConfigManager {
             val subId = getSubIdForSlotViaApi(context, slotIndex) ?: continue
             val config = configsByPhoneId[slotIndex]
                 ?: getCurrentConfigByLoader(context, subId)
-                ?: getCurrentConfigByPublicApi(context, subId)
+                ?: getCurrentConfigByPublicApi(context, subId) ?: continue
             if (config.isNotEmpty()) {
                 continue
             }
@@ -280,13 +275,58 @@ object CarrierConfigManager {
 
     private val LOGICAL_SLOT_PATTERN = Regex("""Logical SIM slot (\d+): subId=(\d+)""")
 
+    private fun readNames(context: Context, subId: Int): SystemNames {
+        val info = SubscriptionHiddenApi.getActiveSubscriptionInfo(subId) as? android.telephony.SubscriptionInfo
+            ?: runCatching { context.getSystemService(SubscriptionManager::class.java)
+                ?.getActiveSubscriptionInfo(subId) }.getOrNull()
+        val tm = context.getSystemService(TelephonyManager::class.java)?.createForSubscriptionId(subId)
+        return SystemNames(info?.carrierName?.toString(), info?.displayName?.toString(),
+            runCatching { tm?.simOperatorName }.getOrNull()?.ifBlank { null },
+            SubscriptionHiddenApi.readOperatorBrand(subId), runCatching { tm?.networkOperatorName }.getOrNull())
+    }
+
+    private fun verifyNames(context: Context, subId: Int, target: String?, previous: String?,
+                            before: SubscriptionLabel.Label?): CarrierConfigOperationResult {
+        if (target == null && previous == null &&
+            !context.getSharedPreferences("krfr_labels", Context.MODE_PRIVATE).contains("sub_$subId"))
+            return CarrierConfigOperationResult()
+        val label = runCatching { SubscriptionLabel.reconcile(context, subId, before, target) }
+            .onFailure { LogStore.w("ISub subId=$subId: ${it.message}") }
+        fun matches(read: SystemNames) = if (target != null) read.matches(target)
+            else previous == null || read.cleared(previous)
+        var names = readNames(context, subId)
+        for (wait in listOf(200L, 400L, 750L)) {
+            if (matches(names)) break
+            Thread.sleep(wait)
+            names = readNames(context, subId)
+        }
+        val marker = "${android.os.Build.MANUFACTURER} API ${android.os.Build.VERSION.SDK_INT} subId=$subId $names"
+        if (label.isSuccess && matches(names)) {
+            LogStore.i(marker)
+            return CarrierConfigOperationResult()
+        }
+        LogStore.w(marker)
+        return CarrierConfigOperationResult(listOf(LanguageManager.applyLocale(context)
+            .getString(if (target == null) R.string.reset_unverified else R.string.name_unverified)))
+    }
+
+    private fun previousName(context: Context, subId: Int): String? =
+        context.getSharedPreferences(PREFS_SESSION, Context.MODE_PRIVATE)
+            .getString("sub_${subId}_name", null)?.takeIf { it.isNotBlank() }
+            ?: getPhoneIdForSubId(context, subId)?.let { getCurrentConfigsByDumpsys()[it]?.get("运营商名称") }
+
+    @Synchronized
     fun setCarrierConfig(
         context: Context,
         subId: Int,
         countryCode: String?,
         carrierName: String? = null
     ): CarrierConfigOperationResult {
-        val startedAt = System.currentTimeMillis()
+        ensureShizukuReady()
+        invalidateReadCaches()
+        require(!carrierName.isNullOrBlank() || countryCode?.length == 2)
+        val previous = previousName(context, subId)
+        val before = SubscriptionLabel.read(subId)
         LogStore.i(LogTexts.t("config_set", subId, countryCode ?: "-", carrierName ?: "-"))
         val bundle = PersistableBundle()
 
@@ -302,91 +342,64 @@ object CarrierConfigManager {
             bundle.putString(AndroidCarrierConfigManager.KEY_CARRIER_NAME_STRING, carrierName)
             // 与 AOSP CTS 一致，提高 SPN 覆盖成功率（尤其副卡）
             bundle.putBoolean(AndroidCarrierConfigManager.KEY_FORCE_HOME_NETWORK_BOOL, true)
+            // AOSP 14–17: the legacy resolver may keep the PLMN even when SIM SPN is correct.
+            // Use the CDNR path only on platforms exposing both configuration keys.
+            val supported = runCatching { TelephonyHiddenApi.getConfigForSubId(subId) }.getOrNull()
+                ?: runCatching { AndroidCarrierConfigManager::class.java.getMethod("getDefaultConfig")
+                    .invoke(null) as? PersistableBundle }.getOrNull()
+            if (CarrierReadback.supportsResolver(android.os.Build.VERSION.SDK_INT, supported?.keySet().orEmpty())) {
+                bundle.putBoolean(CarrierReadback.RESOLVER, true)
+                bundle.putInt(CarrierReadback.DISPLAY_CONDITION, CarrierReadback.SHOW_SPN)
+                LogStore.i("CDNR · SPN · subId=$subId")
+            }
         }
 
         overrideCarrierConfig(context, subId, bundle)
         rememberSavedOverride(context, subId, countryCode, carrierName)
         invalidateReadCaches()
         LogStore.i(LogTexts.t("config_saved", subId, countryCode.orEmpty(), carrierName.orEmpty()))
-        return CarrierConfigOperationResult()
+        return verifyNames(context, subId, carrierName?.takeIf { it.isNotBlank() }, previous, before)
     }
 
+    @Synchronized
     fun resetCarrierConfig(context: Context, subId: Int): CarrierConfigOperationResult {
         val startedAt = System.currentTimeMillis()
+        ensureShizukuReady()
+        invalidateReadCaches()
+        val previous = previousName(context, subId)
         overrideCarrierConfig(context, subId, null)
         clearSavedOverride(context, subId)
         invalidateReadCaches()
         LogStore.i(LogTexts.t("config_reset", subId, System.currentTimeMillis() - startedAt))
-        return CarrierConfigOperationResult()
+        return verifyNames(context, subId, null, previous, null)
     }
 
-    /**
-     * @return true 表示走了异步 instrumentation 回退（调用方会在返回前等待配置生效）
-     */
-    private fun overrideCarrierConfig(
-        context: Context,
-        subId: Int,
-        bundle: PersistableBundle?
-    ): Boolean {
-        var usedInstrumentation = false
+    private fun overrideCarrierConfig(context: Context, subId: Int, bundle: PersistableBundle?) {
+        val failure = LanguageManager.applyLocale(context).getString(R.string.readback_failed)
+        val phoneId = getPhoneIdForSubId(context, subId) ?: error(failure)
+        var timeout = if (bundle == null) 2_000L else 3_000L
         try {
             TelephonyHiddenApi.overrideConfig(subId, bundle, persistent = false)
-            syncSubscriptionAfterOverride(context, subId, bundle)
-            // 还原（null）只等 2s，设置等 3s；避免配置生效确认把保存/还原拖慢
-            if (!waitUntilConfigMatches(context, subId, bundle, timeoutMs = if (bundle == null) 2_000L else 3_000L)
-                && bundle == null
-            ) {
-                throw IllegalStateException("还原未生效：系统仍存在覆盖配置，请查看运行日志")
-            }
-            return false
-        } catch (error: SecurityException) {
-            if (!error.message.orEmpty().contains("cannot be invoked by shell", ignoreCase = true)) {
-                throw TelephonyHiddenApi.unwrapCause(error)
-            }
         } catch (error: Throwable) {
-            val message = TelephonyHiddenApi.unwrapCause(error).message.orEmpty()
-            if (!message.contains("cannot be invoked by shell", ignoreCase = true)) {
-                throw TelephonyHiddenApi.unwrapCause(error)
+            val cause = TelephonyHiddenApi.unwrapCause(error)
+            if (cause !is SecurityException && cause !is NoSuchMethodException &&
+                !cause.message.orEmpty().contains("cannot be invoked by shell", true)) throw cause
+            LogStore.w("CarrierConfigLoader: ${cause.message}")
+            runCatching {
+                DelegatedCarrierConfigOverride.overrideConfigWithFallback(context, subId, bundle, false)
+            }.onFailure {
+                LogStore.w("CarrierConfig: ${it.message}")
+                check(PrivilegedCarrierConfigRunner.overrideConfig(context, subId, bundle)) { failure }
+                timeout = 6_000L
             }
         }
-
-        val delegatedError = runCatching {
-            DelegatedCarrierConfigOverride.overrideConfigWithFallback(
-                context,
-                subId,
-                bundle,
-                persistent = false
-            )
-        }
-        if (delegatedError.isSuccess) {
-            syncSubscriptionAfterOverride(context, subId, bundle)
-            if (!waitUntilConfigMatches(context, subId, bundle, timeoutMs = if (bundle == null) 2_000L else 3_000L)
-                && bundle == null
-            ) {
-                throw IllegalStateException("还原未生效：系统仍存在覆盖配置，请查看运行日志")
-            }
-            return false
-        }
-
-        if (!PrivilegedCarrierConfigRunner.overrideConfig(context, subId, bundle)) {
-            throw IllegalStateException("无法启动后台服务应用配置")
-        }
-        usedInstrumentation = true
-        // instrumentation 进程会立即退出，主进程延迟再同步一次 SPN
-        if (bundle == null) {
-            SubscriptionHiddenApi.syncAfterRestore(context, subId)
-        } else {
-            SubscriptionHiddenApi.syncAfterOverride(context, subId, bundle)
-        }
-        // 配置已提交成功；生效确认超时不抛错（系统会异步生效，误报会让页面停留在旧状态）
-        if (!waitUntilConfigMatches(context, subId, bundle, timeoutMs = 6_000L)) {
-            if (bundle == null) {
-                // 还原（清空覆盖）必须确认真正生效，避免“假成功”导致页面一直显示已覆盖
-                throw IllegalStateException("还原未生效：系统仍存在覆盖配置，请查看运行日志")
-            }
+        syncSubscriptionAfterOverride(context, subId, bundle)
+        if (!waitUntilConfigMatches(context, subId, bundle, timeout)) {
             LogStore.w(LogTexts.t("confirm_timeout", subId, bundle != null))
+            error(failure)
         }
-        return usedInstrumentation
+        invalidateReadCaches()
+        check(getPhoneIdForSubId(context, subId) == phoneId) { failure }
     }
 
     private fun waitUntilConfigMatches(
@@ -395,46 +408,26 @@ object CarrierConfigManager {
         expectedBundle: PersistableBundle?,
         timeoutMs: Long = 5_000L
     ): Boolean {
-        val phoneId = getPhoneIdForSubId(context, subId) ?: return true
+        val phoneId = getPhoneIdForSubId(context, subId) ?: return false
         val expected = expectedBundle?.let { parseConfigBundle(it) } ?: emptyMap()
+        // A merged bundle cannot establish that a reset removed the app override.
+        fun matches(): Boolean {
+            val override = getCurrentConfigsByDumpsys(forceRefresh = true)[phoneId]
+            if (override != null) return CarrierReadback.matches(override, expected)
+            if (expected.isEmpty()) return false
+            val merged = getCurrentConfigByLoader(context, subId)
+                ?: getCurrentConfigByPublicApi(context, subId) ?: return false
+            return CarrierReadback.matches(CarrierReadback.merged(merged, expected["运营商名称"]), expected)
+        }
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             // 轮询期间强制重读 dumpsys，避免 3s 缓存让残留旧值一直命中
-            if (configMatches(readOverrideConfigForPhoneId(context, phoneId, forceDumpsysRefresh = true), expected)) {
+            if (matches()) {
                 return true
             }
             Thread.sleep(250)
         }
-        return configMatches(readOverrideConfigForPhoneId(context, phoneId, forceDumpsysRefresh = true), expected)
-    }
-
-    private fun readOverrideConfigForPhoneId(
-        context: Context,
-        phoneId: Int,
-        forceDumpsysRefresh: Boolean = false
-    ): Map<String, String> {
-        val subId = getIsubSnapshotByDumpsys(context)?.slotToSubId?.get(phoneId)
-            ?: getSubIdForSlotViaApi(context, phoneId)
-        // dumpsys 的 mOverrideConfigs 是 CarrierConfigService 的真实覆盖表，优先；
-        // loader 合并缓存可能在还原后残留旧值（需 notify 刷新），只作兜底。
-        val dumpsysConfig = getCurrentConfigsByDumpsys(forceRefresh = forceDumpsysRefresh)[phoneId]
-        if (dumpsysConfig != null) {
-            return dumpsysConfig
-        }
-        if (subId == null) {
-            return emptyMap()
-        }
-        return getCurrentConfigByLoader(context, subId)
-            ?: runCatching { getCurrentConfigByPublicApi(context, subId) }.getOrNull()
-            ?: emptyMap()
-    }
-
-    private fun configMatches(current: Map<String, String>, expected: Map<String, String>): Boolean {
-        val currentNorm = normalizeCoverage(current)
-        if (expected.isEmpty()) {
-            return currentNorm.isEmpty()
-        }
-        return expected.all { (key, value) -> currentNorm[key] == value }
+        return matches()
     }
 
     private fun getPhoneIdForSubId(context: Context, subId: Int): Int? {
@@ -478,7 +471,9 @@ object CarrierConfigManager {
             if (!ShizukuHelper.hasPermission()) {
                 null
             } else {
-                parseDumpsysIsub(context, runShellCommand("dumpsys isub"))
+                val output = runCatching { TelephonyDump.read("isub") }.getOrNull()
+                parseDumpsysIsub(context, output?.takeIf { "Logical SIM" in it || "SubscriptionInfoInternal" in it }
+                    ?: runShellCommand("dumpsys isub"))
             }
         } catch (e: Exception) {
             null
@@ -502,22 +497,15 @@ object CarrierConfigManager {
             }
             val subId = Regex("""\bid=(\d+)""").find(line)?.groupValues?.get(1)?.toIntOrNull()
                 ?: return@forEach
-            val carrierName = Regex("""\bcarrierName=([^\s]+)""")
-                .find(line)?.groupValues?.get(1)?.takeIf { it.isNotBlank() }
-            val displayName = Regex("""\bdisplayName=([^\s]+)""")
-                .find(line)?.groupValues?.get(1)
-                ?.replace(Regex("""\d+$"""), "")
-                ?.trim()
-                ?.takeIf { it.isNotBlank() }
+            val carrierName = CarrierReadback.subscriptionName(line)
             val mcc = Regex("""\bmcc=(\d+)""").find(line)?.groupValues?.get(1)
             val mnc = Regex("""\bmnc=(\d+)""").find(line)?.groupValues?.get(1)
-            val name = displayName
-                ?: carrierName
+            val name = carrierName
                 ?: resolveCarrierNameByMccMnc(context,
                     if (mcc != null && mnc != null) mcc + mnc.padStart(2, '0') else null
                 )
             if (!name.isNullOrBlank()) {
-                subIdToCarrierName[subId] = name
+                subIdToCarrierName.putIfAbsent(subId, name)
             }
             val slotIndex = Regex("""\bsimSlotIndex=(\d+)""")
                 .find(line)?.groupValues?.get(1)?.toIntOrNull()
@@ -547,7 +535,7 @@ object CarrierConfigManager {
 
     private fun getCurrentConfigByLoader(context: Context, subId: Int): Map<String, String>? {
         return try {
-            val config = TelephonyHiddenApi.getConfigForSubId(context.packageName, subId)
+            val config = TelephonyHiddenApi.getConfigForSubId(subId)
                 ?: return null
             parseConfigBundle(config)
         } catch (e: Exception) {
@@ -555,14 +543,14 @@ object CarrierConfigManager {
         }
     }
 
-    private fun getCurrentConfigByPublicApi(context: Context, subId: Int): Map<String, String> {
+    private fun getCurrentConfigByPublicApi(context: Context, subId: Int): Map<String, String>? {
         return try {
             val manager = context.getSystemService(AndroidCarrierConfigManager::class.java)
-                ?: return emptyMap()
-            val config = manager.getConfigForSubId(subId) ?: return emptyMap()
+                ?: return null
+            val config = manager.getConfigForSubId(subId) ?: return null
             parseConfigBundle(config)
         } catch (e: Exception) {
-            emptyMap()
+            null
         }
     }
 
@@ -595,71 +583,17 @@ object CarrierConfigManager {
             if (!ShizukuHelper.hasPermission()) {
                 emptyMap()
             } else {
-                parseDumpsysCarrierConfig(runShellCommand("dumpsys carrier_config"))
+                val direct = runCatching { CarrierReadback.overrides(TelephonyDump.read("carrier_config")) }
+                    .onFailure { LogStore.w("carrier_config: ${it.message}") }.getOrNull()
+                direct?.takeIf { it.isNotEmpty() }
+                    ?: CarrierReadback.overrides(runShellCommand("dumpsys carrier_config"))
             }
         } catch (e: Exception) {
+            LogStore.w("dumpsys carrier_config: ${e.message}")
             emptyMap()
         }
         currentConfigsCache = TimedSnapshot(fresh, now)
         return fresh
-    }
-
-    private fun parseDumpsysCarrierConfig(output: String): Map<Int, Map<String, String>> {
-        val result = mutableMapOf<Int, Map<String, String>>()
-        var currentPhoneId: Int? = null
-        var readingOverrideConfig = false
-        val rawValues = mutableMapOf<String, String>()
-
-        fun flushCurrentConfig() {
-            val phoneId = currentPhoneId ?: return
-            val config = mutableMapOf<String, String>()
-            rawValues["sim_country_iso_override_string"]?.takeIf { it.isNotBlank() }?.let {
-                config["国家码"] = it
-            }
-            if (rawValues["carrier_name_override_bool"] == "true") {
-                rawValues["carrier_name_string"]?.takeIf { it.isNotBlank() }?.let {
-                    config["运营商名称"] = it
-                }
-            }
-            result[phoneId] = config
-            rawValues.clear()
-        }
-
-        output.lineSequence().forEach { line ->
-            PHONE_ID_PATTERN.find(line)?.let { match ->
-                flushCurrentConfig()
-                currentPhoneId = match.groupValues[1].toIntOrNull()
-                readingOverrideConfig = false
-                return@forEach
-            }
-
-            val trimmed = line.trim()
-            if (trimmed.startsWith("mOverrideConfigs")) {
-                readingOverrideConfig = !trimmed.endsWith("null")
-                if (!readingOverrideConfig) {
-                    rawValues.clear()
-                }
-                return@forEach
-            }
-
-            if (!readingOverrideConfig) {
-                return@forEach
-            }
-
-            if (trimmed.startsWith("m") && trimmed.endsWith(":")) {
-                readingOverrideConfig = false
-                return@forEach
-            }
-
-            val separatorIndex = trimmed.indexOf(" = ")
-            if (separatorIndex > 0) {
-                rawValues[trimmed.substring(0, separatorIndex)] =
-                    trimmed.substring(separatorIndex + 3)
-            }
-        }
-
-        flushCurrentConfig()
-        return result
     }
 
     private fun getCarrierNameBySubId(
@@ -793,7 +727,7 @@ object CarrierConfigManager {
         return runCatching {
             target.javaClass.methods.firstOrNull {
                 it.name == methodName && it.parameterTypes.isEmpty()
-            }?.invoke(target) as? String
+            }?.invoke(target)?.toString()
         }.getOrNull()
     }
 
@@ -846,15 +780,19 @@ object CarrierConfigManager {
     )
 }
 
-internal fun Throwable.toSimCardsUserMessage(): String {
+internal fun Throwable.toSimCardsUserMessage(context: Context): String {
+    if (this is LinkageError) {
+        LogStore.w("Telephony API: ${javaClass.simpleName}")
+        return context.getString(R.string.tt_sim_read_error)
+    }
     var current: Throwable = this
     while (current.cause != null) {
         current = current.cause!!
     }
     val message = current.message.orEmpty()
     if (current is SecurityException) {
-        return "权限不足，请检查 Shizuku 是否已授权"
+        return context.getString(R.string.shizuku_permission_denied)
     }
     return message.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() }
-        ?: "读取 SIM 配置失败"
+        ?: context.getString(R.string.tt_sim_read_error)
 }

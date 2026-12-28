@@ -26,7 +26,7 @@ val LocalUiStyle = staticCompositionLocalOf { UiStyle.LIQUID_GLASS }
  */
 @Composable
 fun uiBottomInset(glass: Dp, native: Dp = 16.dp): Dp =
-    if (LocalUiStyle.current == UiStyle.NATIVE) native else glass
+    if (LocalUiStyle.current == UiStyle.LIQUID_GLASS) glass else native
 
 /** 是否为「MIUI 版式」（液态玻璃 + MIUI 也属于 MIUI 版式，只是材质换成玻璃） */
 @Composable

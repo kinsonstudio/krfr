@@ -56,7 +56,6 @@ import com.github.krfr.ui.theme.clickableNoIndication
 import com.github.krfr.ui.theme.isDarkSurface
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
@@ -80,8 +79,8 @@ internal val LocalLiquidTabScale = staticCompositionLocalOf<() -> Float> { { 1f 
  * 1. 容器 Row：vibrancy + blur(8dp) + lens(24,24)，按压时整条栏轻微横向拉伸；
  * 2. tab 图标层再用 rememberLayerBackdrop 录一份（alpha 0，肉眼不可见），
  *    只用主题色 tint，作为胶囊透镜的取样源；
- * 3. 选中胶囊用 rememberCombinedBackdrop(页面 backdrop, tab 层 backdrop)，
- *    于是一颗胶囊同时折射「页面内容」和「被放大的 tab 图标」，按下去才有色散与高光；
+ * 3. 选中胶囊只折射图标层，页面采样交给外层玻璃，
+ *    避免滚动时把文字透印到选中的标签上；
  * 4. 所有交互变换写在 drawBackdrop 的 layerBlock 里，保证折射坐标不错位。
  */
 @Composable
@@ -94,9 +93,9 @@ fun LiquidBottomBar(
     val dark = isDarkSurface()
     val capsule = RoundedCornerShape(32.dp)
     val containerColor = if (dark) {
-        Color(0xFF141B26).copy(alpha = 0.55f)
+        Color(0xFF141B26).copy(alpha = 0.72f)
     } else {
-        Color.White.copy(alpha = 0.52f)
+        Color.White.copy(alpha = 0.69f)
     }
     val accent = if (dark) {
         lerp(MaterialTheme.colorScheme.primary, Color.White, 0.42f)
@@ -121,7 +120,7 @@ fun LiquidBottomBar(
 
         // 拖动时整条栏的横向弹性位移（官方 panelOffset）
         val offsetAnimation = remember { Animatable(0f) }
-        val panelOffset by remember(density) {
+        val panelOffset by remember(density, constraints.maxWidth) {
             derivedStateOf {
                 val fraction =
                     (offsetAnimation.value / constraints.maxWidth).fastCoerceIn(-1f, 1f)
@@ -134,18 +133,18 @@ fun LiquidBottomBar(
         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
         val animationScope = rememberCoroutineScope()
         var currentIndex by remember { mutableIntStateOf(selected.ordinal) }
-        val dampedDragAnimation = remember(animationScope) {
+        val dampedDragAnimation = remember(animationScope, tabWidth, isLtr) {
             DampedDragAnimation(
                 animationScope = animationScope,
                 initialValue = selected.ordinal.toFloat(),
                 valueRange = 0f..(tabs.size - 1).toFloat(),
                 visibilityThreshold = 0.001f,
                 initialScale = 1f,
-                pressedScale = 78f / 56f,
+                pressedScale = 1.16f,
                 onDragStopped = {
                     val target = targetValue.fastRoundToInt().fastCoerceIn(0, tabs.size - 1)
+                    if (currentIndex == target) animateToValue(target.toFloat())
                     currentIndex = target
-                    animateToValue(target.toFloat())
                     animationScope.launch {
                         offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
                     }
@@ -178,9 +177,9 @@ fun LiquidBottomBar(
         }
 
         val tabScale = {
-            lerp(1f, 1.2f, dampedDragAnimation.pressProgress)
+            lerp(1f, 1.08f, dampedDragAnimation.pressProgress)
         }
-        val interactiveHighlight = remember(animationScope) {
+        val interactiveHighlight = remember(animationScope, tabWidth, isLtr) {
             InteractiveHighlight(
                 animationScope = animationScope,
                 position = { size, _ ->
@@ -212,8 +211,8 @@ fun LiquidBottomBar(
                         scaleY = scale
                     },
                     highlight = { Highlight.Default },
-                    shadow = { Shadow(radius = 20.dp, alpha = if (dark) 0.34f else 0.16f) },
-                    innerShadow = { InnerShadow(radius = 6.dp, alpha = 0.16f) },
+                    shadow = { Shadow(radius = 9.dp, alpha = if (dark) 0.26f else 0.13f) },
+                    innerShadow = null,
                     onDrawSurface = { drawRect(containerColor) }
                 )
                 .then(interactiveHighlight.modifier)
@@ -236,19 +235,7 @@ fun LiquidBottomBar(
                     .alpha(0f)
                     .layerBackdrop(tabsBackdrop)
                     .graphicsLayer { translationX = panelOffset }
-                    .drawBackdrop(
-                        backdrop = backdrop,
-                        shape = { capsule },
-                        effects = {
-                            val progress = dampedDragAnimation.pressProgress
-                            vibrancy()
-                            blur(8.dp.toPx())
-                            lens(24.dp.toPx() * progress, 24.dp.toPx() * progress)
-                        },
-                        highlight = { Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress) },
-                        onDrawSurface = { drawRect(containerColor) }
-                    )
-                    .then(interactiveHighlight.modifier)
+                    // Record icons only. The outer bar already blurs and refracts the page.
                     .height(56.dp)
                     .fillMaxWidth()
                     .padding(horizontal = 4.dp)
@@ -258,7 +245,7 @@ fun LiquidBottomBar(
             )
         }
 
-        // ---------- 第 3 层：选中胶囊（合成 backdrop + 透镜色散 + 速度形变） ----------
+        // ---------- 第 3 层：选中胶囊（合成 backdrop + 透镜折射 + 速度形变） ----------
         Box(
             Modifier
                 .padding(start = 4.dp)
@@ -275,28 +262,21 @@ fun LiquidBottomBar(
                 .then(interactiveHighlight.gestureModifier)
                 .then(dampedDragAnimation.modifier)
                 .drawBackdrop(
-                    backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
+                    backdrop = tabsBackdrop,
                     shape = { capsule },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress
                         lens(
                             4.dp.toPx() + 8.dp.toPx() * progress,
                             6.dp.toPx() + 12.dp.toPx() * progress,
-                            chromaticAberration = true
+                            chromaticAberration = false
                         )
                     },
                     highlight = {
                         Highlight.Default.copy(alpha = 0.35f + 0.65f * dampedDragAnimation.pressProgress)
                     },
-                    shadow = {
-                        Shadow(alpha = 0.35f + 0.65f * dampedDragAnimation.pressProgress)
-                    },
-                    innerShadow = {
-                        InnerShadow(
-                            radius = 6.dp + 8.dp * dampedDragAnimation.pressProgress,
-                            alpha = 0.18f + 0.60f * dampedDragAnimation.pressProgress
-                        )
-                    },
+                    shadow = null,
+                    innerShadow = null,
                     layerBlock = {
                         scaleX = dampedDragAnimation.scaleX
                         scaleY = dampedDragAnimation.scaleY
@@ -330,10 +310,7 @@ private fun RowScope.TabRowContent(
     val scale = LocalLiquidTabScale.current
     MainTab.entries.forEach { tab ->
         val isSelected = tab == selected
-        val contentColor = when {
-            isSelected -> if (dark) Color.White else Color(0xFF141414)
-            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
-        }
+        val contentColor = if (isSelected) accent else MaterialTheme.colorScheme.onSurfaceVariant
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -350,7 +327,7 @@ private fun RowScope.TabRowContent(
                 contentDescription = stringResource(tab.labelRes),
                 tint = if (recording) accent else contentColor,
                 modifier = Modifier
-                    .size(20.dp)
+                    .size(22.dp)
                     .graphicsLayer {
                         val s = scale()
                         scaleX = s
@@ -360,7 +337,7 @@ private fun RowScope.TabRowContent(
             Text(
                 text = stringResource(tab.labelRes),
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     letterSpacing = 0.sp,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                 ),

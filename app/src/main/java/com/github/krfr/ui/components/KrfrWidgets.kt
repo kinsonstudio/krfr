@@ -1,5 +1,10 @@
 package com.github.krfr.ui.components
 import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.github.krfr.ui.theme.LocalUiStyle
+import com.github.krfr.ui.theme.UiStyle
+import com.github.krfr.ui.theme.clickablePressScale
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -52,101 +57,62 @@ import com.github.krfr.ui.theme.KrfrCardShape
 import com.github.krfr.ui.theme.isDarkSurface
 import com.github.krfr.ui.glass.realGlass
 import com.github.krfr.ui.theme.KrfrPill
+import com.github.krfr.ui.theme.KrfrChipShape
 import kotlinx.coroutines.launch
 import com.github.krfr.ui.theme.clickableNoIndication
 
-// 页面顶部渐变横幅标题区，可选刷新按钮
 @Composable
 fun PageHeader(
     title: String,
     subtitle: String,
     logoText: String,
-    onRefresh: (() -> Unit)? = null
+    onRefresh: (() -> Unit)? = null,
+    onTools: (() -> Unit)? = null
 ) {
-    if (useMiuiLayout()) {
-        MiuiPageHeader(title = title, subtitle = subtitle, logoText = logoText, onRefresh = onRefresh)
-        return
-    }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 12.dp, bottom = 16.dp)
-            .realGlass(
-                shape = KrfrCardShape,
-                strong = true,
-                blurRadius = 14.dp,
-                lensRadius = 12.dp,
-                elevated = true
-            )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    logoText,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                )
+    val miui = LocalUiStyle.current == UiStyle.MIUI
+    val ink = MaterialTheme.colorScheme.onSurface
+    val accent = MaterialTheme.colorScheme.primary
+    val angle = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val shape = if (miui) RoundedCornerShape(16.dp) else CircleShape
+    Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onTools != null) {
+            Box(Modifier.size(48.dp).clip(shape).background(ink).clickablePressScale(onTools),
+                contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.HomeRepairService, stringResource(R.string.toolbox_title),
+                    tint = if (isDarkSurface()) Color(0xFF101B2F) else Color.White, modifier = Modifier.size(25.dp))
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.4).sp,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                )
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            if (onRefresh != null) {
-                val rotation = remember { Animatable(0f) }
-                val scope = rememberCoroutineScope()
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    IconButton(
-                        onClick = {
-                            scope.launch {
-                                rotation.animateTo(rotation.value + 360f, tween(450))
-                            }
-                            onRefresh()
-                        },
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.refresh_cd),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier
-                                .size(20.dp)
-                                .graphicsLayer { rotationZ = rotation.value }
-                        )
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                if (logoText != "K" && !miui) {
+                    val icon = when (logoText) {
+                        "ST" -> Icons.Outlined.SimCard
+                        "QP" -> Icons.Outlined.Bolt
+                        "PE" -> Icons.Outlined.Palette
+                        else -> Icons.Outlined.Settings
                     }
+                    Icon(icon, null, tint = accent, modifier = Modifier.size(24.dp))
                 }
+                Text(title, style = MaterialTheme.typography.headlineSmall.copy(
+                    fontSize = if (miui) 32.sp else 28.sp, lineHeight = 35.sp,
+                    fontWeight = if (miui) FontWeight.Medium else FontWeight.Bold,
+                    letterSpacing = if (logoText == "K") (-1).sp else (-.45).sp
+                ), color = ink)
+            }
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (onRefresh != null) {
+            Box(Modifier.size(48.dp).clip(shape).background(MaterialTheme.colorScheme.surface)
+                .clickablePressScale {
+                    if (!angle.isRunning) {
+                        scope.launch { angle.animateTo(angle.value + 360f, tween(400)) }
+                        onRefresh()
+                    }
+                }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.Refresh, stringResource(R.string.refresh_cd), tint = ink,
+                    modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = angle.value })
             }
         }
     }
@@ -155,19 +121,15 @@ fun PageHeader(
 /** 章节标签 */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    if (useMiuiLayout()) {
+    if (com.github.krfr.ui.theme.LocalUiStyle.current == com.github.krfr.ui.theme.UiStyle.MIUI) {
         MiuiSectionLabel(text = text, modifier = modifier)
         return
     }
-    Text(
-        text.uppercase(),
-        style = MaterialTheme.typography.labelSmall.copy(
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.8.sp
-        ),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(start = 4.dp, top = 4.dp, bottom = 6.dp)
-    )
+    Row(modifier.padding(start = 3.dp, top = 19.dp, bottom = 9.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.width(3.dp).height(13.dp).clip(CircleShape).background(KrfrAdaptive.link()))
+        Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+    }
 }
 
 /** 详情行：左标签右数值 */
@@ -183,7 +145,7 @@ fun LabelValueRow(label: String, value: String, valueColor: Color = MaterialThem
             value,
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             color = valueColor,
-            maxLines = 1,
+            maxLines = 3,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -214,15 +176,16 @@ fun StatusPill(text: String, tone: String = "plain") {
 fun DetailGrid(items: List<Pair<String, Pair<String, Color>>>) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items.chunked(2).forEach { rowItems ->
+        items.chunked(2).forEachIndexed { i, rowItems ->
+            if (i > 0) androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 rowItems.forEach { (label, valueColorPair) ->
-                    Box(modifier = Modifier.weight(1f)) {
+                    Box(modifier = Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 9.dp)) {
                         LabelValueRow(label, valueColorPair.first, valueColorPair.second)
                     }
                 }

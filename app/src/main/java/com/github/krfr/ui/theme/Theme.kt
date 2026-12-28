@@ -246,7 +246,7 @@ fun KrfrTheme(
     val colorScheme = if (uiStyle == UiStyle.LIQUID_GLASS) {
         baseScheme.copy(
             background = Color.Transparent,
-            surface = baseScheme.surface.copy(alpha = if (darkTheme) 0.34f else 0.38f),
+            surface = baseScheme.surface.copy(alpha = if (darkTheme) 0.58f else 0.64f),
             surfaceVariant = baseScheme.surfaceVariant.copy(alpha = if (darkTheme) 0.26f else 0.30f),
             outline = if (darkTheme) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.78f),
             outlineVariant = if (darkTheme) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.62f)
@@ -258,7 +258,7 @@ fun KrfrTheme(
             surface = if (darkTheme) Color(0xFF1B1D21) else Color.White,
             surfaceVariant = if (darkTheme) Color(0xFF23262B) else Color(0xFFF5F6F8),
             onSurface = if (darkTheme) Color(0xFFEDEEF0) else Color(0xFF14171C),
-            onSurfaceVariant = if (darkTheme) Color(0xFFA9ADB5) else Color(0xFF7C828C),
+            onSurfaceVariant = if (darkTheme) Color(0xFFA9ADB5) else Color(0xFF626976),
             outline = if (darkTheme) Color(0xFF3A3E45) else Color(0xFFE6E8EC),
             outlineVariant = if (darkTheme) Color(0xFF2C3036) else Color(0xFFEEF0F3)
         )
@@ -276,7 +276,10 @@ fun KrfrTheme(
             colorScheme = colorScheme,
             typography = KrfrTypography,
             shapes = KrfrShapes,
-            content = content
+            content = {
+                if (!com.github.krfr.BuildConfig.OSS) com.github.krfr.ui.components.MiuiThemeScope(content)
+                else content()
+            }
         )
     }
 }

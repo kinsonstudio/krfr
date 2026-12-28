@@ -10,6 +10,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,70 +41,41 @@ fun LanguageSetupScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .navigationBarsPadding()
+                .navigationBarsPadding().verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.weight(1.2f))
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(KrfrAdaptive.linkSoft()),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "K",
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = KrfrAdaptive.link()
-                    )
-                )
+            Spacer(Modifier.height(42.dp))
+            com.github.krfr.ui.components.SignalPanel {
+                Text("krfr", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(22.dp))
+                Text(androidx.compose.ui.res.stringResource(com.github.krfr.R.string.app_tagline),
+                    style = MaterialTheme.typography.bodyLarge)
             }
-            Spacer(modifier = Modifier.height(20.dp))
-            Text(
-                "krfr",
-                style = MaterialTheme.typography.headlineLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.6).sp
-                )
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                "SIM Card Country Code · Carrier Config",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.weight(1f))
-
+            Spacer(Modifier.height(28.dp))
+            Text("Select language · 选择语言 · 選擇語言", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(14.dp))
             LanguageOption(
                 title = "English",
-                subtitle = "English",
+                subtitle = "EN",
                 selected = initialLang == "en",
                 onClick = { onSelected("en") }
             )
             Spacer(modifier = Modifier.height(12.dp))
             LanguageOption(
                 title = "简体中文",
-                subtitle = "简体中文",
+                subtitle = "ZH · CN",
                 selected = initialLang == "zh-CN",
                 onClick = { onSelected("zh-CN") }
             )
             Spacer(modifier = Modifier.height(12.dp))
             LanguageOption(
                 title = "繁體中文",
-                subtitle = "繁體中文",
+                subtitle = "ZH · TW",
                 selected = initialLang == "zh-TW",
                 onClick = { onSelected("zh-TW") }
             )
 
-            Spacer(modifier = Modifier.weight(1.2f))
-            Text(
-                "Select language · 選擇語言",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
             Spacer(modifier = Modifier.height(28.dp))
         }
     }

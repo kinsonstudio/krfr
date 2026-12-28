@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.Color
 // Krfr 色板（2.1 苹果蓝）：冷白偏蓝的底 + iOS 蓝主色，深色为近黑蓝底 + 亮蓝点缀。
 val KrfrInk = Color(0xFF0B1220)          // 主文字
 val KrfrInkSoft = Color(0xFF2A3A50)      // 次级文字
-val KrfrMute = Color(0xFF5B6B80)         // 弱化文字
+val KrfrMute = Color(0xFF485B70)         // 弱化文字
 val KrfrMute2 = Color(0xFF8A99AC)        // 更弱化文字
 val KrfrLine = Color(0xFFDCE5F0)         // 分隔线 / 描边
 val KrfrLineStrong = Color(0xFFC5D3E4)
@@ -15,7 +15,7 @@ val KrfrSurface2 = Color(0xFFFFFFFF)
 val KrfrWash = Color(0xFFE8EFF9)         // 填充底色
 
 
-val KrfrLink = Color(0xFF0A7AFF)         // 主色：iOS 蓝
+val KrfrLink = Color(0xFF145FCB)         // 主色：iOS 蓝
 val KrfrLinkSoft = Color(0xFFDCEBFF)     // 主色浅底
 val KrfrCodeAccent = Color(0xFF5E5CE6)   // 数据 / 链接高亮（靛蓝）
 val KrfrVioletSoft = Color(0xFFE9E8FF)

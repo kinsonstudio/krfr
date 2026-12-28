@@ -50,7 +50,11 @@ import com.github.krfr.ui.glass.GlassSurface
 
 /** 快捷方案页：选定 SIM 后一键应用常用「国家码+运营商」组合 */
 @Composable
-fun QuickPresetScreen() {
+fun QuickPresetScreen(
+    readCards: (android.content.Context, Boolean) -> List<SimCardInfo> = { context, force ->
+        CarrierConfigManager.getSimCards(context, forceRefresh = force)
+    }
+) {
 
     if (BuildConfig.OSS) {
         OssOnlyScreen(
@@ -60,6 +64,9 @@ fun QuickPresetScreen() {
         )
         return
     }
+    var region by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    val regions = remember { listOf("") + QuickPresets.presets.map { it.countryCode }.distinct() }
+    val filtered = remember(region) { QuickPresets.presets.filter { region.isEmpty() || it.countryCode == region } }
     val context = LocalContext.current
     val appContext = remember(context) { context.applicationContext }
     var simCards by remember { mutableStateOf<List<SimCardInfo>>(emptyList()) }
@@ -78,18 +85,17 @@ fun QuickPresetScreen() {
         errorMessage = null
         runCatching {
             withContext(Dispatchers.IO) {
-                CarrierConfigManager.getSimCards(appContext)
+                readCards(appContext, refreshTrigger > 0)
             }
         }.onSuccess {
             simCards = it
-            if (selectedSimCard == null || selectedSimCard?.subId !in it.map { c -> c.subId }) {
-                selectedSimCard = it.minByOrNull { c -> c.slot }
-            }
+            selectedSimCard = it.find { card -> card.subId == selectedSimCard?.subId }
+                ?: it.minByOrNull { card -> card.slot }
             if (it.isEmpty()) {
                 errorMessage = context.getString(R.string.no_sim_shizuku)
             }
         }.onFailure {
-            errorMessage = it.toSimCardsUserMessage()
+            errorMessage = it.toSimCardsUserMessage(context)
         }
         isLoading = false
     }
@@ -117,7 +123,8 @@ fun QuickPresetScreen() {
                         preset.carrierName
                     )
                 }
-                statusIsError = false
+                refreshTrigger++
+                statusIsError = result.warnings.isNotEmpty()
                 statusMessage = if (result.warnings.isEmpty()) {
                     context.getString(R.string.preset_applied, simCard.slot, preset.nameFor(lang))
                 } else {
@@ -206,11 +213,30 @@ fun QuickPresetScreen() {
                     SectionLabel(stringResource(R.string.presets), modifier = Modifier.padding(top = 12.dp))
                 }
 
-                items(QuickPresets.presets, key = { it.id }) { preset ->
+                item {
+                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        contentPadding = PaddingValues(bottom = 10.dp)) {
+                        items(regions, key = { "region-$it" }) { code ->
+                            val active = code == region
+                            val fill by androidx.compose.animation.animateColorAsState(
+                                if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surface,
+                                label = "region")
+                            Box(Modifier.heightIn(min = 48.dp).clip(KrfrPill).clickablePressScale { region = code },
+                                contentAlignment = Alignment.Center) {
+                                Text(code.ifEmpty { stringResource(R.string.all_regions) },
+                                    modifier = Modifier.background(fill, KrfrPill).padding(17.dp, 9.dp),
+                                    color = if (active) MaterialTheme.colorScheme.surface.copy(alpha = 1f)
+                                        else MaterialTheme.colorScheme.onSurface,
+                                    style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                    }
+                }
+                items(filtered, key = { it.id }) { preset ->
                     QuickPresetRow(
                         preset = preset,
                         applying = isApplying && applyingId == preset.id,
-                        enabled = selectedSimCard != null && !isApplying,
+                        enabled = selectedSimCard != null && !isApplying && !isLoading,
                         onClick = { applyPreset(preset) }
                     )
                     Spacer(modifier = Modifier.height(10.dp))
@@ -218,7 +244,7 @@ fun QuickPresetScreen() {
 
                 item {
                     Text(
-                        stringResource(R.string.preset_count_note, QuickPresets.presets.size),
+                        stringResource(R.string.preset_count_note, filtered.size),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
@@ -277,10 +303,10 @@ private fun SimChipSelector(
                     color = if (selected) KrfrAdaptive.link() else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    simCard.carrierName,
+                    simCard.currentConfig["运营商名称"] ?: simCard.carrierName,
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                     color = if (selected) KrfrAdaptive.link() else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
@@ -299,6 +325,7 @@ private fun QuickPresetRow(
     val lang = LanguageManager.currentLang(LocalContext.current)
     GlassSurface(
         modifier = Modifier.fillMaxWidth(),
+        real = false,
         shape = KrfrCardShape,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -308,16 +335,16 @@ private fun QuickPresetRow(
         Row(
             modifier = Modifier
                 .clip(KrfrCardShape)
-                .clickablePressScale(onClick = onClick)
+                .clickablePressScale { if (enabled) onClick() }
                 .padding(horizontal = 14.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(KrfrAdaptive.linkSoft()),
+                    .size(45.dp)
+                    .clip(RoundedCornerShape(15.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -326,7 +353,7 @@ private fun QuickPresetRow(
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold
                     ),
-                    color = KrfrAdaptive.link()
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -340,7 +367,7 @@ private fun QuickPresetRow(
                     preset.descFor(lang),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }

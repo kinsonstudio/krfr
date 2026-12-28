@@ -12,7 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -94,11 +94,11 @@ class MainActivity : ComponentActivity() {
         HiddenApiBypass.addHiddenApiExemptions("I")
 
         themeMode = SettingsStore.readThemeMode(this)
-        themeStyle = SettingsStore.readThemeStyle(this)
+        themeStyle = if (BuildConfig.OSS) ThemeStyle.PAPER_GREEN else SettingsStore.readThemeStyle(this)
         // 开源版：界面固定为原生风格（不提供液态玻璃），并提示前往官方版
         uiStyle = if (BuildConfig.OSS) UiStyle.NATIVE else SettingsStore.readUiStyle(this)
         showOssNotice = BuildConfig.OSS
-        backgroundPath = SettingsStore.readBackgroundPath(this)
+        backgroundPath = if (BuildConfig.OSS) null else SettingsStore.readBackgroundPath(this)
         appLang = LanguageManager.readLanguage(this)
         LanguageManager.initApp(this)
         LogStore.restore(applicationContext)
@@ -127,10 +127,10 @@ class MainActivity : ComponentActivity() {
                     recreate()
                 }
                 ThemeTransition(
-                    themeKey = "$themeMode|$themeStyle",
+                    themeKey = "$themeMode|$themeStyle|$uiStyle|$darkSurface",
                     dark = darkSurface
                 ) {
-                Box(modifier = Modifier.alpha(contentAlpha.value)) {
+                Box(modifier = Modifier.graphicsLayer { alpha = contentAlpha.value }) {
                 if (showAbout || !isShizukuReady || appLang == null) {
                     // 独立页面：铺一层可被玻璃采样的场景背景
                     GlassScene(

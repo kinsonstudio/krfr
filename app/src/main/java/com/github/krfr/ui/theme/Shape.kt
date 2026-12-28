@@ -6,8 +6,8 @@ import androidx.compose.ui.unit.dp
 
 /** 大圆角：选择框 / 卡片 / pill 按钮 */
 val KrfrPill = RoundedCornerShape(50)
-val KrfrSelectShape = RoundedCornerShape(24.dp)
-val KrfrCardShape = RoundedCornerShape(18.dp)
+val KrfrSelectShape = RoundedCornerShape(21.dp)
+val KrfrCardShape = RoundedCornerShape(24.dp)
 val KrfrChipShape = RoundedCornerShape(12.dp)
 
 val KrfrShapes = Shapes(

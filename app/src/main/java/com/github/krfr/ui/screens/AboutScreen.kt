@@ -9,7 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -37,6 +37,7 @@ private const val APACHE_LICENSE = "https://www.apache.org/licenses/LICENSE-2.0"
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
+    androidx.activity.compose.BackHandler(onBack = onBack)
     val context = LocalContext.current
     val currentVersion = remember {
         runCatching {
@@ -45,7 +46,7 @@ fun AboutScreen(onBack: () -> Unit) {
     }
 
     fun openUrl(url: String) {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     }
 
     Scaffold(
@@ -61,7 +62,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.back_cd),
                             tint = MaterialTheme.colorScheme.onSurface
                         )
@@ -98,34 +99,12 @@ fun AboutScreen(onBack: () -> Unit) {
                         .padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(CircleShape)
-                            .background(KrfrAdaptive.linkSoft()),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            "K",
-                            style = MaterialTheme.typography.headlineMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = KrfrAdaptive.link()
-                            )
-                        )
+                    com.github.krfr.ui.components.SignalPanel {
+                        Text("KinsonStudio", style = MaterialTheme.typography.labelLarge)
+                        Spacer(Modifier.height(20.dp))
+                        Text("krfr  /  $currentVersion", style = MaterialTheme.typography.headlineMedium)
                     }
                     Spacer(modifier = Modifier.height(12.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "krfr",
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = (-0.4).sp
-                            )
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        StatusPill("v$currentVersion", "info")
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         stringResource(R.string.app_tagline_about),
                         style = MaterialTheme.typography.bodyMedium,

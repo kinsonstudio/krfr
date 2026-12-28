@@ -8,14 +8,17 @@ import java.lang.reflect.InvocationTargetException
 internal object TelephonyHiddenApi {
     private const val LOADER_STUB = "com.android.internal.telephony.ICarrierConfigLoader\$Stub"
 
-    fun getConfigForSubId(callingPackage: String, subId: Int): PersistableBundle? {
+    fun getConfigForSubId(subId: Int): PersistableBundle? {
         val loader = getCarrierConfigLoader() ?: return null
-        val method = loader.javaClass.getMethod(
-            "getConfigForSubId",
-            Int::class.javaPrimitiveType,
-            String::class.java
-        )
-        return method.invoke(loader, subId, callingPackage) as? PersistableBundle
+        // Wrapper uses the shell UID. Recent loaders check the attribution package.
+        val legacy = loader.javaClass.methods.firstOrNull {
+            it.name == "getConfigForSubId" && it.parameterCount == 2
+        }
+        val current = loader.javaClass.methods.firstOrNull {
+            it.name == "getConfigForSubIdWithFeature" && it.parameterCount == 3
+        }
+        return runCatching { current?.invoke(loader, subId, "com.android.shell", null) as? PersistableBundle }
+            .getOrNull() ?: legacy?.invoke(loader, subId, "com.android.shell") as? PersistableBundle
     }
 
     fun overrideConfig(subId: Int, bundle: PersistableBundle?, persistent: Boolean) {

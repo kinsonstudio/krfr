@@ -31,7 +31,6 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
-import com.github.krfr.ui.components.MiuiThemeScope
 import top.yukonga.miuix.kmp.basic.Card
 
 /**
@@ -71,7 +70,7 @@ fun Modifier.realGlass(
         dark -> Color(0xFF141719).copy(alpha = if (strong) 0.44f else 0.34f)
         else -> Color.White.copy(alpha = if (strong) 0.52f else 0.40f)
     }
-    if (backdrop == null) return this.staticGlass(shape, dark, tint, strong)
+    if (backdrop == null || !androidx.compose.ui.platform.LocalView.current.isHardwareAccelerated) return this.staticGlass(shape, dark, tint, strong)
     return this
         .drawBackdrop(
             backdrop = backdrop,
@@ -79,7 +78,11 @@ fun Modifier.realGlass(
             effects = {
                 vibrancy()
                 blur(blurRadius.toPx())
-                if (lensRadius.value > 0f) lens(lensRadius.toPx(), (lensRadius * 1.7f).toPx())
+                if (lensRadius.value > 0f) try {
+                    lens(lensRadius.toPx(), (lensRadius * 1.7f).toPx())
+                } catch (_: IllegalArgumentException) {
+                    // Some software shader compilers reject the lens. Keep the blur.
+                }
             },
             highlight = {
                 Highlight(
@@ -168,23 +171,18 @@ fun GlassSurface(
     strong: Boolean = false,
     blurRadius: Dp = 8.dp,
     lensRadius: Dp = 0.dp,
-    real: Boolean = true,
+    real: Boolean = false,
     content: @Composable () -> Unit
 ) {
     // MIUI 版式：直接使用小米官方 Card 组件
     if (LocalUiStyle.current == UiStyle.MIUI) {
-        MiuiThemeScope {
-            Card(
-                modifier = modifier.fillMaxWidth(),
-                cornerRadius = 16.dp
-            ) {
-                content()
-            }
+        Card(modifier = modifier.fillMaxWidth(), cornerRadius = 20.dp) {
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { content() }
         }
         return
     }
     // real = false 时退回静态玻璃：列表里靠后的卡片用，控制同屏 RenderEffect 数量
-    val panel = if (real) {
+    val panel = if (real || strong || lensRadius.value > 0f || LocalUiStyle.current != UiStyle.LIQUID_GLASS) {
         Modifier.realGlass(
             shape = shape,
             tint = color,
@@ -214,8 +212,8 @@ fun Modifier.glassButton(
     shape: Shape = CircleShape,
     backdrop: Backdrop? = LocalGlassBackdrop.current
 ): Modifier {
-    if (LocalUiStyle.current == UiStyle.NATIVE) {
-        val solid = fill.copy(alpha = 1f)
+    if (LocalUiStyle.current != UiStyle.LIQUID_GLASS) {
+        val solid = if (fill == Color.White.copy(alpha = fill.alpha)) MaterialTheme.colorScheme.surface else fill.copy(alpha = 1f)
         return if (solid.luminance() > 0.6f) {
             this
                 .clip(shape)
@@ -226,7 +224,7 @@ fun Modifier.glassButton(
         }
     }
     val dark = isDarkSurface()
-    if (backdrop == null) {
+    if (backdrop == null || !androidx.compose.ui.platform.LocalView.current.isHardwareAccelerated) {
         return this.staticGlass(shape, dark, fill)
     }
     val topAlpha = (fill.alpha * 1.55f).coerceAtMost(1f)
@@ -238,7 +236,7 @@ fun Modifier.glassButton(
             effects = {
                 vibrancy()
                 blur(10.dp.toPx())
-                lens(7.dp.toPx(), 14.dp.toPx())
+                try { lens(7.dp.toPx(), 14.dp.toPx()) } catch (_: IllegalArgumentException) { /* keep blur */ }
             },
             highlight = {
                 Highlight(

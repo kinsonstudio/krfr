@@ -1,7 +1,6 @@
 package com.github.krfr.manager
 
 import android.content.Context
-import android.telephony.SubscriptionManager
 import com.github.krfr.model.SimCardInfo
 import org.json.JSONArray
 import org.json.JSONObject
@@ -59,39 +58,23 @@ object BackupManager {
 
     /** 恢复备份：每个卡槽写回或还原。返回应用了配置的卡槽数。 */
     fun applyBackup(context: Context, slots: List<SlotConfig>): Int {
+        val cards = CarrierConfigManager.getSimCards(context, forceRefresh = true).associateBy { it.slot }
         var applied = 0
-        slots.forEach { slotConfig ->
-            val subId = subIdForSlot(context, slotConfig.slot) ?: return@forEach
-            runCatching {
-                if (slotConfig.countryCode.isEmpty() && slotConfig.carrierName.isEmpty()) {
-                    CarrierConfigManager.resetCarrierConfig(context, subId)
-                } else {
-                    CarrierConfigManager.setCarrierConfig(
-                        context,
-                        subId,
-                        slotConfig.countryCode.takeIf { it.length == 2 },
-                        slotConfig.carrierName.takeIf { it.isNotEmpty() }
-                    )
-                }
-                applied += 1
+        val warnings = mutableListOf<String>()
+        slots.forEach { slot ->
+            val subId = cards[slot.slot]?.subId ?: return@forEach
+            val result = if (slot.countryCode.isEmpty() && slot.carrierName.isEmpty()) {
+                CarrierConfigManager.resetCarrierConfig(context, subId)
+            } else {
+                CarrierConfigManager.setCarrierConfig(context, subId, slot.countryCode.takeIf { it.length == 2 },
+                    slot.carrierName.takeIf { it.isNotEmpty() })
             }
+            warnings += result.warnings.map { "SIM ${slot.slot} · $it" }
+            applied++
         }
+        check(applied > 0) { com.github.krfr.data.LanguageManager.applyLocale(context)
+            .getString(com.github.krfr.R.string.no_sim) }
+        check(warnings.isEmpty()) { warnings.joinToString() }
         return applied
-    }
-
-    private fun subIdForSlot(context: Context, slot: Int): Int? {
-        val manager = context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as? SubscriptionManager
-            ?: return null
-        return runCatching {
-            manager.getActiveSubscriptionInfoForSimSlotIndex(slot - 1)?.subscriptionId
-                ?.takeIf { it != SubscriptionManager.INVALID_SUBSCRIPTION_ID }
-        }.getOrNull() ?: runCatching {
-            val getSubId = SubscriptionManager::class.java.getDeclaredMethod(
-                "getSubId",
-                Int::class.javaPrimitiveType
-            )
-            val subIds = getSubId.invoke(null, slot - 1) as? IntArray ?: return null
-            subIds.firstOrNull { it != SubscriptionManager.INVALID_SUBSCRIPTION_ID }
-        }.getOrNull()
     }
 }

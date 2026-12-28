@@ -2,7 +2,7 @@
 
 # 📶 krfr
 
-### SIM Card MCC/MNC & Carrier Configuration Tool · No Root · Powered by Shizuku
+### SIM Country & Carrier Configuration Tool · No Root · Powered by Shizuku
 
 <img src="docs/krfr-icon-preview.png" width="96" alt="krfr logo" />
 
@@ -38,16 +38,24 @@
 
 | | Feature | Description |
 |---|---|---|
-| 🌍 | **MCC/MNC Override** | Change SIM card country code (MCC/MNC) and carrier name via Shizuku, per-SIM independent override with custom values |
+| 🧰 | **TikTok toolbox** | The official build adds a TikTok toolbox at the top left of Configuration. Check network sign-in, DNS, HTTPS and website responses on demand. Check connectivity from krfr and open TikTok app settings. Website access does not guarantee playback. |
+| 🌍 | **Country code override** | Change SIM card country ISO code and carrier name via Shizuku, per-SIM independent override with custom values |
 | 📡 | **Live SIM Status** | Network type, signal strength, MCC/MNC, country/region, roaming state, masked ICCID for every SIM in real time |
 | ⚡ | **Quick Presets** | 18 common "country code + carrier" combos, apply to any SIM with one tap |
 | 💾 | **Backup & Restore** | Export all override configs as JSON; restore after switching devices or reinstalling |
-| 🎨 | **Personalize** | **Liquid Glass / Native** interface switch, 4 blue-based color themes, light & dark modes, upload your own background image |
+| 🎨 | **Personalize** | **Liquid Glass / MIUI / Native** interface switch, 4 color themes, light & dark modes, upload your own background image |
 | 🪪 | **SIM Display Name** | Edit each SIM's display name (status bar card name) with one-tap restore to default |
 | 🌐 | **Trilingual UI** | English / 简体中文 / 繁體中文 — all interface texts localized; auto-matches system language on first launch |
 | 🔄 | **Update Check** | Built-in update checker backed by a fast domestic server (GitHub API as fallback) |
 
-### 📱 Screenshots
+> **v2.2.0** Refreshed configuration, SIM status, presets, appearance and settings. Filter presets by region. Custom carrier names are restored in full. SIM name, subscription and SPN are checked separately. Status bar results vary by device.
+
+<p align="center">
+  <img src="docs/krfr-220-config.png" width="245" alt="krfr 2.2.0 · SIM" />
+  <img src="docs/krfr-220-toolbox.png" width="245" alt="krfr 2.2.0 · TikTok" />
+</p>
+
+### 📱 (Previous interface) Screenshots
 
 <div align="center">
 
@@ -64,7 +72,7 @@
 1. Install and activate **[Shizuku](https://github.com/RikkaApps/Shizuku)** (via wireless debugging or ADB)
 2. Download and install the krfr APK (allow "install unknown apps")
 3. Open krfr, pick your language (auto-matched to system, English default), then follow the wizard to grant Shizuku permission
-4. Select a SIM → change MCC/MNC or carrier name → save
+4. Select a SIM → change country ISO or carrier name → save
 5. Reboot the device or wait for the config to take effect
 
 ### 🧩 Editions
@@ -113,7 +121,7 @@ app/src/main/java/com/github/krfr/
 
 - **Kotlin + Jetpack Compose** (Material 3)
 - **Shizuku** (`rikka.shizuku:api:13.1.5`) + HiddenApiBypass, fully rootless
-- Package `com.github.krfr` · Latest version **v2.1.0**
+- Package `com.github.krfr` · Latest version **v2.2.0**
 - minSdk 26 / targetSdk 35 / compileSdk 37
 
 ### 📄 License

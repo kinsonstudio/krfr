@@ -1,6 +1,7 @@
 package com.github.krfr.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,38 +36,30 @@ import com.github.krfr.ui.theme.uiBottomInset
 import com.github.krfr.ui.glass.GlassSurface
 
 @Composable
-fun SimStatusScreen() {
+fun SimStatusScreen(
+    readStatus: (android.content.Context, Boolean) -> List<SimStatusInfo> = { context, force ->
+        SimStatusReader.readAll(context, CarrierConfigManager.getSimCards(context, forceRefresh = force))
+    }
+) {
     val context = LocalContext.current
     val appContext = remember(context) { context.applicationContext }
     var statuses by remember { mutableStateOf<List<SimStatusInfo>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var refreshTrigger by remember { mutableStateOf(0) }
-    val coroutineScope = rememberCoroutineScope()
-
-    fun load() {
-        coroutineScope.launch {
-            isLoading = true
-            errorMessage = null
-            runCatching {
-                withContext(Dispatchers.IO) {
-                    val cards = CarrierConfigManager.getSimCards(appContext)
-                    SimStatusReader.readAll(appContext, cards)
-                }
-            }.onSuccess {
-                statuses = it
-                if (it.isEmpty()) {
-                    errorMessage = context.getString(R.string.no_sim_shizuku)
-                }
-            }.onFailure {
-                errorMessage = it.toSimCardsUserMessage()
-            }
-            isLoading = false
-        }
-    }
-
     LaunchedEffect(refreshTrigger) {
-        load()
+        isLoading = true
+        errorMessage = null
+        runCatching {
+            withContext(Dispatchers.IO) { readStatus(appContext, refreshTrigger > 0) }
+        }.onSuccess {
+            statuses = it
+            if (it.isEmpty()) errorMessage = context.getString(R.string.no_sim_shizuku)
+        }.onFailure {
+            if (it is kotlinx.coroutines.CancellationException) throw it
+            errorMessage = it.toSimCardsUserMessage(context)
+        }
+        isLoading = false
     }
 
     Column(
@@ -145,9 +138,9 @@ private fun SimStatusCard(status: SimStatusInfo) {
         else -> MaterialTheme.colorScheme.error
     }
     val signalValue = if (status.signalDbm != 0) {
-        "${SimStatusReader.signalText(context, status.signalLevel)} · ${status.signalDbm} dBm"
+        "${com.github.krfr.manager.signalText(context, status.signalLevel)} · ${status.signalDbm} dBm"
     } else {
-        SimStatusReader.signalText(context, status.signalLevel)
+        com.github.krfr.manager.signalText(context, status.signalLevel)
     }
     val roamingText = if (status.dataRoaming) stringResource(R.string.roaming_on) else stringResource(R.string.roaming_off)
     val roamingColor = if (status.dataRoaming) {
@@ -164,45 +157,25 @@ private fun SimStatusCard(status: SimStatusInfo) {
         tonalElevation = 0.dp,
         shadowElevation = 0.dp
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            "SIM${status.slot}",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = KrfrAdaptive.link()
-                        )
-                        Text(
-                            status.carrierName,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            maxLines = 1
-                        )
-                    }
-                    Text(
-                        "subId ${status.subId}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+        Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("SIM ${status.slot}    /    ${status.networkType}", color = KrfrAdaptive.link(),
+                        style = MaterialTheme.typography.labelLarge)
+                    Spacer(Modifier.height(5.dp))
+                    Text(status.carrierName, style = MaterialTheme.typography.headlineMedium, maxLines = 2)
                 }
-                StatusPill(
-                    text = if (status.hasOverride) stringResource(R.string.overridden) else stringResource(R.string.status_default),
-                    tone = if (status.hasOverride) "info" else "plain"
-                )
+                com.github.krfr.ui.components.SignalStrength(status.signalLevel, signalColor)
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StatusPill(stringResource(if (status.hasOverride) R.string.overridden else R.string.status_default),
+                    if (status.hasOverride) "info" else "plain")
+                Text("subId  ${status.subId}", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 15.dp),
+                color = MaterialTheme.colorScheme.outlineVariant)
             DetailGrid(
                 items = listOf(
                     stringResource(R.string.field_carrier) to (status.carrierName to MaterialTheme.colorScheme.onSurface),

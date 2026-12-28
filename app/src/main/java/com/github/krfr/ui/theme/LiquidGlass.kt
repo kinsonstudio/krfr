@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -68,8 +69,8 @@ fun glassPalette(style: ThemeStyle, dark: Boolean): GlassPalette = when {
     }
     else -> when (style) {
         ThemeStyle.PAPER_GREEN -> GlassPalette(
-            Color(0xFFF7FBFF), Color(0xFFE4EEFA),
-            Color(0xFFA9D2FF), Color(0xFFC6E6FF), Color(0xFFC3C6FF),
+            Color(0xFFF9FAFF), Color(0xFFEDF3FD),
+            Color(0xFFC6DDF9), Color(0xFFD5F3ED), Color(0xFFD8CDF8),
             Color(0xFF3E86D6), false
         )
         ThemeStyle.OCEAN_BLUE -> GlassPalette(
@@ -100,7 +101,7 @@ fun LiquidGlassBackground(
 ) {
     val palette = remember(style, dark) { glassPalette(style, dark) }
     // 静态一次性绘制：背景不参与逐帧重绘，滚动 / 交互时零成本
-    Canvas(modifier.fillMaxSize()) {
+    Canvas(modifier.fillMaxSize().graphicsLayer()) {
         drawLiquidGlassBackdrop(palette, 0f)
     }
 }

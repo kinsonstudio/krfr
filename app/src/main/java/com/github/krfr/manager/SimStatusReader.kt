@@ -244,14 +244,14 @@ object SimStatusReader {
             else -> "—"
         }
     }
+}
 
-    /** 信号等级 0-4 → 描述（多语言） */
-    fun signalText(context: Context, level: Int): String {
-        return when (level) {
-            0 -> context.getString(com.github.krfr.R.string.signal_none)
-            1 -> context.getString(com.github.krfr.R.string.signal_weak)
-            2, 3 -> context.getString(com.github.krfr.R.string.signal_medium)
-            else -> context.getString(com.github.krfr.R.string.signal_strong)
-        }
+/** 信号等级 0-4 → 描述（多语言） */
+internal fun signalText(context: Context, level: Int): String {
+    return when (level) {
+        0 -> context.getString(com.github.krfr.R.string.signal_none)
+        1 -> context.getString(com.github.krfr.R.string.signal_weak)
+        2, 3 -> context.getString(com.github.krfr.R.string.signal_medium)
+        else -> context.getString(com.github.krfr.R.string.signal_strong)
     }
 }

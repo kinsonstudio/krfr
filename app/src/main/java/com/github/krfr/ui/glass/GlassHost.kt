@@ -89,7 +89,9 @@ fun GlassBackdropImage(
     withScrim: Boolean = false
 ) {
     if (path == null) return
-    val bitmap = remember(path) { decodeSampledBitmap(path) } ?: return
+    val bitmap = androidx.compose.runtime.produceState<Bitmap?>(null, path) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { decodeSampledBitmap(path) }
+    }.value ?: return
     Image(
         bitmap = bitmap.asImageBitmap(),
         contentDescription = null,
