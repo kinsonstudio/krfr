@@ -48,7 +48,7 @@
 | 🌐 | **Trilingual UI** | English / 简体中文 / 繁體中文 — all interface texts localized; auto-matches system language on first launch |
 | 🔄 | **Update Check** | Built-in update checker backed by a fast domestic server (GitHub API as fallback) |
 
-> **v2.4.2** Fixed a wireless debugging reset issue that could leave the previous SIM country and carrier name in effect. Reset now checks both temporary and persistent overrides for the selected SIM. It reads the result twice and retries once if the slot and original values still match. If a previous reset failed, select the affected SIM and tap Reset again. Both reset scenarios were tested with a virtual SIM on Android 16. Results on physical devices may vary.
+> **v2.4.3** Update in place to keep your existing wireless debugging key. With Wi-Fi and wireless debugging enabled, krfr now looks up the current local port and reconnects automatically. If discovery fails, enter the connection port shown on the main Wireless debugging screen. A timeout keeps your saved key intact. Use Pair again if Android has forgotten the pairing or the app data was cleared. Shizuku still takes priority when authorized.
 
 <p align="center">
   <img src="docs/krfr-240-wireless.png" width="245" alt="krfr 2.4.0 · Wireless debugging" />
@@ -70,7 +70,7 @@
 ### 🚀 Quick Start
 
 1. Install krfr. If Shizuku is installed, start it and grant access when prompted. Android 8–10 requires Shizuku.
-2. For built-in pairing on Android 11+, use trusted Wi-Fi. Tap **Find this phone** and allow notifications.
+2. On Android 11+, connect to trusted Wi-Fi. If already paired, enable Wireless debugging and return to krfr for automatic reconnection. For first-time pairing, follow these steps. Tap **Find this phone** and allow notifications.
 3. In Developer options, enable Wireless debugging. Tap **Pair device with pairing code** and enter the six digits in the krfr notification.
 4. If necessary, use split screen to enter the port and code from the pairing dialog. For subsequent connections use the port on the main Wireless debugging page.
 5. Once connected, select a SIM and verify the saved values. To revoke debugging access, forget krfr in the system pairing list.
@@ -122,7 +122,7 @@ app/src/main/java/com/github/krfr/
 - **Kotlin + Jetpack Compose** (Material 3)
 - **Shizuku** (`rikka.shizuku:api:13.1.5`) + HiddenApiBypass, fully rootless
 - [libadb-android 3.1.1](https://github.com/MuntashirAkon/libadb-android/tree/3.1.1) · [Wireless debugging dependencies](app/src/main/assets/wireless-notices.txt)
-- Package `com.github.krfr` · Latest version **v2.4.2**
+- Package `com.github.krfr` · Latest version **v2.4.3**
 - minSdk 26 / targetSdk 35 / compileSdk 37
 
 ### 📄 License

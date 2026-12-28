@@ -34,13 +34,18 @@ internal object WirelessIdentity {
     private const val NONCE_SIZE = 12
     private const val TRANSFORM = "AES/GCM/NoPadding"
 
+    fun hasFile(context: Context): Boolean {
+        val file = File(context.noBackupFilesDir, FILE_NAME)
+        return file.exists() || File(file.path + ".bak").exists()
+    }
+
     @Synchronized
-    fun load(context: Context): KeyStore.PrivateKeyEntry {
+    fun load(context: Context, create: Boolean = true): KeyStore.PrivateKeyEntry {
         val file = AtomicFile(File(context.noBackupFilesDir, FILE_NAME))
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         val existing = store.getKey(WRAP_ALIAS, null) as? SecretKey
         val aad = (context.packageName + "/" + FILE_NAME).toByteArray()
-        if (existing != null && (file.baseFile.exists() || File(file.baseFile.path + ".bak").exists())) {
+        if (existing != null && hasFile(context)) {
             val bytes = file.readFully()
             require(bytes.size in (NONCE_SIZE + 16)..16384)
             val cipher = Cipher.getInstance(TRANSFORM)
@@ -63,6 +68,7 @@ internal object WirelessIdentity {
             }
         }
 
+        if (!create) throw java.security.KeyStoreException("Missing wireless identity")
         val wrappingKey = existing ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
             init(KeyGenParameterSpec.Builder(WRAP_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)

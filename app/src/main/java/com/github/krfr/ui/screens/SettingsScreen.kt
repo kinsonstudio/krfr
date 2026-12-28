@@ -184,7 +184,7 @@ fun SettingsScreen(
             }
             val wireless by com.github.krfr.manager.WirelessLink.connected.collectAsState()
             if (wireless) {
-                TextButton(onClick = { com.github.krfr.manager.WirelessLink.disconnect() },
+                TextButton(onClick = { com.github.krfr.manager.WirelessLink.disconnectByUser() },
                     modifier = Modifier.fillMaxWidth(), enabled = !isBusy && !OperationState.isRunning()) {
                     Text(stringResource(R.string.wifi_disconnect))
                 }

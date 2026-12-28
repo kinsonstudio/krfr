@@ -73,3 +73,35 @@ class WirelessFailureTest {
         assertEquals(PairFailure.PROTOCOL, PairFailure.from(java.io.EOFException()))
     }
 }
+
+class ReconnectAttemptsTest {
+    @Test fun existingPairResumesOnlyWithLocalIdentity() {
+        assertTrue(WirelessPolicy.resume(true, true, false, false))
+        assertFalse(WirelessPolicy.resume(false, true, false, false))
+        assertFalse(WirelessPolicy.resume(true, false, false, false))
+    }
+
+    @Test fun disconnectAndActiveSearchPreventAutomaticRestart() {
+        assertFalse(WirelessPolicy.resume(true, true, true, false))
+        assertFalse(WirelessPolicy.resume(true, true, false, true))
+    }
+
+    @Test fun changedPortIsAvailableAfterPreviousConnectionFinishes() {
+        val attempts = ReconnectAttempts()
+        assertEquals(31337, attempts.next(31337, false))
+        assertNull(attempts.next(31337, false))
+        assertNull(attempts.next(40404, true))
+        assertEquals(40404, attempts.next(40404, false))
+    }
+
+    @Test fun retriesAreBoundedWithinOneSearch() {
+        val attempts = ReconnectAttempts()
+        for (port in listOf(null, 1023, 65536)) assertNull(attempts.next(port, false))
+        attempts.manual(33001)
+        assertNull(attempts.next(33001, false))
+        assertEquals(33002, attempts.next(33002, false))
+        assertEquals(33003, attempts.next(33003, false))
+        assertNull(attempts.next(33004, false))
+        assertEquals(33001, ReconnectAttempts().next(33001, false))
+    }
+}

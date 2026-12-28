@@ -24,6 +24,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.github.krfr.R
 import com.github.krfr.manager.PairStage
+import com.github.krfr.manager.WirelessIdentity
 import com.github.krfr.manager.WirelessPolicy
 import com.github.krfr.manager.WirelessService
 import com.github.krfr.ui.components.SignalPanel
@@ -39,11 +40,21 @@ internal fun WirelessScreen(canSwitch: Boolean, onSwitch: () -> Unit) {
     }
     val width = Modifier.fillMaxWidth()
     val prefs = WirelessService.prefs(context)
-    var manual by remember { mutableStateOf(false) }
-    var again by remember { mutableStateOf(prefs.getBoolean("paired_v2", false)) }
+    val reuse = if (state.searching) state.reconnecting else WirelessService.paired(context)
+    val canConnect = reuse || WirelessIdentity.hasFile(context)
+    var manual by remember(reuse) { mutableStateOf(false) }
+    var again by remember(reuse) { mutableStateOf(false) }
     LaunchedEffect(state.pairPort) { if (state.pairPort != null) manual = true }
     LaunchedEffect(state.stage) {
-        if (state.stage in listOf(PairStage.PAIRED, PairStage.CONNECT_ERROR)) again = true
+        if (state.stage in listOf(PairStage.PAIRED, PairStage.CONNECT_ERROR, PairStage.NOT_FOUND)) again = true
+    }
+    fun startPairing() {
+        val post = Manifest.permission.POST_NOTIFICATIONS
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(post) != PackageManager.PERMISSION_GRANTED &&
+            !prefs.getBoolean("askedNotifications", false)) {
+            prefs.edit().putBoolean("askedNotifications", true).apply()
+            permission.launch(post)
+        } else WirelessService.start(context)
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()
@@ -53,24 +64,19 @@ internal fun WirelessScreen(canSwitch: Boolean, onSwitch: () -> Unit) {
                 Spacer(Modifier.height(22.dp))
                 Text(stringResource(R.string.wifi_title), style = MaterialTheme.typography.headlineMedium)
                 Spacer(Modifier.height(8.dp))
-                Text(stringResource(state.stage.text), style = MaterialTheme.typography.bodyMedium)
-                if (state.stage.busy) {
+                Text(stringResource(if (reuse && state.stage == PairStage.IDLE) R.string.wifi_remembered else state.stage.text), style = MaterialTheme.typography.bodyMedium)
+                if (state.stage.busy || state.stage == PairStage.REUSE) {
                     Spacer(Modifier.height(14.dp))
                     LinearProgressIndicator(width)
                 }
             }
-            Text(stringResource(R.string.wifi_steps), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(if (reuse) R.string.wifi_reuse_steps else R.string.wifi_steps), style = MaterialTheme.typography.bodyLarge)
             if (!state.searching) {
                 Button(onClick = {
-                    val post = Manifest.permission.POST_NOTIFICATIONS
-                    if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(post) != PackageManager.PERMISSION_GRANTED &&
-                        !prefs.getBoolean("askedNotifications", false)) {
-                        prefs.edit().putBoolean("askedNotifications", true).apply()
-                        permission.launch(post)
-                    } else WirelessService.start(context)
+                    if (reuse) WirelessService.start(context, reuse = true) else startPairing()
                 }, modifier = width.heightIn(min = 52.dp), shape = KrfrPill,
                     colors = ButtonDefaults.buttonColors(KrfrAdaptive.link(), KrfrAdaptive.onLink())) {
-                    Text(stringResource(R.string.wifi_start))
+                    Text(stringResource(if (reuse) R.string.wifi_retry else R.string.wifi_start))
                 }
             }
             OutlinedButton(onClick = {
@@ -79,9 +85,9 @@ internal fun WirelessScreen(canSwitch: Boolean, onSwitch: () -> Unit) {
             }, modifier = width.heightIn(min = 48.dp), shape = KrfrPill) {
                 Text(stringResource(R.string.wifi_settings))
             }
-            if (state.searching) {
-                if (!state.stage.busy) {
-                    HorizontalDivider()
+            if (!state.stage.busy && (state.searching || canConnect)) {
+                HorizontalDivider()
+                if (state.searching && !reuse) {
                     TextButton(onClick = { manual = !manual }, modifier = width) { Text(stringResource(R.string.wifi_manual)) }
                     AnimatedVisibility(manual) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -97,6 +103,8 @@ internal fun WirelessScreen(canSwitch: Boolean, onSwitch: () -> Unit) {
                             }
                         }
                     }
+                }
+                if (canConnect) {
                     TextButton(onClick = { again = !again }, modifier = width) { Text(stringResource(R.string.wifi_again)) }
                     AnimatedVisibility(again) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -104,12 +112,17 @@ internal fun WirelessScreen(canSwitch: Boolean, onSwitch: () -> Unit) {
                             Text(stringResource(R.string.wifi_again_hint), style = MaterialTheme.typography.bodyMedium)
                             Digits(R.string.wifi_connect_port, text) { text = it }
                             val port = WirelessPolicy.port(text)
-                            Button(enabled = port != null, modifier = width, onClick = { port?.let(WirelessService::reconnect) }) {
+                            Button(enabled = port != null, modifier = width, onClick = { port?.let { WirelessService.start(context, reuse = true, port = it) } }) {
                                 Text(stringResource(R.string.wifi_connect))
                             }
                         }
                     }
                 }
+                if (reuse) {
+                    TextButton(onClick = { startPairing() }, modifier = width) { Text(stringResource(R.string.wifi_repair)) }
+                }
+            }
+            if (state.searching) {
                 TextButton(onClick = { WirelessService.stop() }, modifier = width) { Text(stringResource(android.R.string.cancel)) }
             }
             Text(stringResource(R.string.wifi_security), style = MaterialTheme.typography.bodySmall,

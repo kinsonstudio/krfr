@@ -16,8 +16,8 @@ internal object DeviceAccess {
     fun ready() = ShizukuHelper.hasPermission() || WirelessLink.active
 }
 
-internal class LocalAdb(context: Context) : AbsAdbConnectionManager() {
-    private val entry = WirelessIdentity.load(context.applicationContext)
+internal class LocalAdb @JvmOverloads constructor(context: Context, create: Boolean = true) : AbsAdbConnectionManager() {
+    private val entry = WirelessIdentity.load(context.applicationContext, create)
     override fun getPrivateKey(): PrivateKey = entry.privateKey
     override fun getCertificate(): Certificate = entry.certificate
     override fun getDeviceName() = "krfr"
@@ -66,7 +66,7 @@ internal class WirelessSession private constructor(private val adb: LocalAdb, pr
             require(port in 1024..65535)
             val apk = context.applicationInfo.sourceDir
             require(apk.startsWith("/") && apk.matches(Regex("[A-Za-z0-9_./=+~-]+")))
-            val adb = LocalAdb(context)
+            val adb = LocalAdb(context, create = false)
             var session: WirelessSession? = null
             try {
                 check(adb.connect(LocalAdb.HOST, port))
@@ -89,8 +89,21 @@ internal object WirelessLink {
     val connected = connectedState.asStateFlow()
     val active get() = current != null && !ShizukuHelper.hasPermission()
 
+    @Volatile var pausedByUser = false
+        private set
+
+    fun allowReconnect() {
+        pausedByUser = false
+    }
+
+    fun disconnectByUser() {
+        pausedByUser = true
+        disconnect()
+    }
+
     @Synchronized
     fun install(session: WirelessSession) {
+        allowReconnect()
         disconnect()
         current = session
         CarrierConfigManager.invalidateReadCaches()

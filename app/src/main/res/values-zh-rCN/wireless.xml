@@ -32,4 +32,10 @@
     <string name="wifi_tls_error">安全连接未建立，尚未验证配对码。请重新打开无线调试并尝试配对。</string>
     <string name="wifi_identity_error">无法读取本机调试密钥。请解锁设备后重试，或使用 Shizuku。</string>
     <string name="wifi_timeout">配对超时。请保持系统配对弹窗打开，并使用新配对码。</string>
+    <string name="wifi_reuse">正在查找本机连接端口，无需输入配对码…</string>
+    <string name="wifi_not_found">未找到端口。请开启无线调试后返回，或在下方输入连接端口。</string>
+    <string name="wifi_remembered">本机已保存配对记录</string>
+    <string name="wifi_reuse_steps">保持 Wi-Fi 和无线调试开启，krfr 会使用原密钥连接。只有系统已取消配对时，才需要重新配对。</string>
+    <string name="wifi_retry">重新连接</string>
+    <string name="wifi_repair">重新配对</string>
 </resources>

@@ -48,7 +48,7 @@
 | 🌐 | **三語介面** | 英文 / 简体中文 / 繁體中文，全部介面文字本地化，首次進入自動匹配系統語言 |
 | 🔄 | **檢查更新** | 內建更新檢測，優先走國內伺服器（GitHub API 自動兜底） |
 
-> **v2.4.2** 修復使用內建無線偵錯還原 SIM 設定後，原來的國家碼和電訊商名稱仍可能生效的問題。還原時檢查所選 SIM 的暫時與持久覆寫，連續讀取兩次確認結果。若舊值仍在，僅在卡槽和設定未變時重試一次。如果先前還原失敗，更新後請選擇對應的 SIM，再次還原設定。兩種還原情境已在 Android 16 虛擬 SIM 上驗證，實機相容性仍待確認。
+> **v2.4.3** 直接更新即可保留原配對金鑰。開啟 Wi-Fi 和無線偵錯後，krfr 會自動尋找本機目前的通訊埠並重新連線，無需重複輸入配對碼。若找不到通訊埠，可手動輸入無線偵錯首頁的連線通訊埠。搜尋逾時不會清除配對記錄。若系統已取消配對或已清除應用程式資料，請重新配對。已授權的 Shizuku 仍優先使用。
 
 <p align="center">
   <img src="docs/krfr-240-wireless.png" width="245" alt="krfr 2.4.0 · Wireless debugging" />
@@ -70,7 +70,7 @@
 ### 🚀 快速開始
 
 1. 安裝 krfr。若已安裝 Shizuku，請先啟動並依提示授權。Android 8–10 需要 Shizuku。
-2. Android 11 以上可直接使用內建無線偵錯。連上可信任的 Wi-Fi，點選「開始尋找本機」並允許通知。
+2. Android 11 以上可直接使用內建無線偵錯。連上可信任的 Wi-Fi。已配對的裝置只需開啟無線偵錯，返回 krfr 即可自動重新連線。首次配對請點選「開始尋找本機」並允許通知。
 3. 在開發人員選項啟用「無線偵錯」，選擇「使用配對碼配對裝置」，在 krfr 通知中輸入系統顯示的六位配對碼。
 4. 若未自動找到裝置，請分割畫面保留配對視窗，手動輸入視窗中的連接埠及配對碼。已配對時，請使用無線偵錯首頁的連線埠重新連線。
 5. 連線後選擇 SIM 卡，儲存後核對讀取結果。如需撤銷偵錯權限，請在系統的已配對裝置中取消 krfr 配對。
@@ -122,7 +122,7 @@ app/src/main/java/com/github/krfr/
 - **Kotlin + Jetpack Compose**（Material 3）
 - **Shizuku**（`rikka.shizuku:api:13.1.5`）+ HiddenApiBypass，全程免 Root
 - [libadb-android 3.1.1](https://github.com/MuntashirAkon/libadb-android/tree/3.1.1) · [Wireless debugging dependencies](app/src/main/assets/wireless-notices.txt)
-- 套件名稱 `com.github.krfr` · 最新版本 **v2.4.2**
+- 套件名稱 `com.github.krfr` · 最新版本 **v2.4.3**
 - minSdk 26 / targetSdk 35 / compileSdk 37
 
 ### 📄 授權條款

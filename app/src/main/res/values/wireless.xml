@@ -32,4 +32,10 @@
     <string name="wifi_tls_error">The secure connection failed before code verification. Restart wireless debugging and try again.</string>
     <string name="wifi_identity_error">Cannot access the local debugging key. Unlock your phone and retry, or use Shizuku.</string>
     <string name="wifi_timeout">Pairing timed out. Keep the system dialog open and use a new code.</string>
+    <string name="wifi_reuse">Looking for this device’s wireless debugging port…</string>
+    <string name="wifi_not_found">No port found. Turn on wireless debugging and return, or enter the connection port below.</string>
+    <string name="wifi_remembered">Pairing saved on this device</string>
+    <string name="wifi_reuse_steps">Keep Wi-Fi and wireless debugging on. krfr will reuse the saved key. Pair again only if Android has forgotten this device.</string>
+    <string name="wifi_retry">Reconnect</string>
+    <string name="wifi_repair">Pair again</string>
 </resources>

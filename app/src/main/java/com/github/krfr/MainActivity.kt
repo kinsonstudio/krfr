@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
     private var route by mutableStateOf(AccessRoute.SHIZUKU)
     private val accessPrefs by lazy { WirelessService.prefs(this) }
     private var wirelessChosen = false
+    private var resumeCount by mutableStateOf(0)
     private var shizukuBlockReason by mutableStateOf(ShizukuBlockReason.SERVICE_NOT_RUNNING)
     private var showAbout by mutableStateOf(false)
     private var themeMode by mutableStateOf(ThemeMode.SYSTEM)
@@ -130,6 +131,12 @@ class MainActivity : ComponentActivity() {
         val tourPrefs = getSharedPreferences("krfr_settings", Context.MODE_PRIVATE)
         setContent {
             val connected by WirelessLink.connected.collectAsState()
+            // Trigger once on foreground entry or loss of a live session, never on search timeout.
+            LaunchedEffect(route, resumeCount) {
+                if (route == AccessRoute.WIRELESS && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                    WirelessService.resumePaired(this@MainActivity)
+                }
+            }
             LaunchedEffect(connected) {
                 updateShizukuStatus()
                 if (connected) triggerSyncWhenReady()
@@ -228,6 +235,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        resumeCount++
         updateShizukuStatus()
         triggerSyncWhenReady()
     }
