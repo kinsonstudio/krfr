@@ -5,4 +5,15 @@
         <package android:name="com.ss.android.ugc.trill"/>
         <package android:name="com.zhiliaoapp.musically.go"/>
     </queries>
+    <application>
+        <activity android:name=".ui.screens.TikTokShareActivity"
+            android:exported="true"
+            android:label="@string/tt_share_label">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+    </application>
 </manifest>

@@ -48,7 +48,7 @@
 | 🌐 | **三语界面** | 英文 / 简体中文 / 繁體中文，全部界面文字本地化，首次进入自动匹配系统语言 |
 | 🔄 | **检查更新** | 内置更新检测，优先走国内服务器（GitHub API 自动兜底） |
 
-> **v2.4.4** 修复内置无线调试还原 SIM 时遇到权限错误就直接退出的问题。krfr 会核对卡槽和当前覆盖值，再尝试备用还原方式。连续两次回读确认覆盖已清空后才提示成功。若系统仍拒绝还原，可切换至 Shizuku 授权后重试。已在 Android 16 虚拟 SIM 上测试临时和持久覆盖还原，真机兼容性仍待验证。
+> **v2.5.1** 内置无线调试执行自动覆盖时，若系统拒绝直接写入，krfr 会核对卡槽和当前配置，再尝试备用方式。连续两次回读与目标一致才确认写入成功。TikTok 工具箱新增应用排查和链接工具。收到 HTTP 404 时会提示页面不可用，避免误报断网。已在 Android 16 单张虚拟 SIM 上测试。还原后覆盖表已清空，部分名称仍显示旧值。真机和双卡兼容性待验证。
 
 <p align="center">
   <img src="docs/krfr-240-wireless.png" width="245" alt="krfr 2.4.0 · Wireless debugging" />
@@ -122,7 +122,7 @@ app/src/main/java/com/github/krfr/
 - **Kotlin + Jetpack Compose**（Material 3）
 - **Shizuku**（`rikka.shizuku:api:13.1.5`）+ HiddenApiBypass，全程免 Root
 - [libadb-android 3.1.1](https://github.com/MuntashirAkon/libadb-android/tree/3.1.1) · [Wireless debugging dependencies](app/src/main/assets/wireless-notices.txt)
-- 包名 `com.github.krfr` · 最新版本 **v2.4.4**
+- 包名 `com.github.krfr` · 最新版本 **v2.5.1**
 - minSdk 26 / targetSdk 35 / compileSdk 37
 
 ### 📄 许可证

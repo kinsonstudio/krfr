@@ -1,8 +1,8 @@
 {
   "app": "krfr",
-  "latest_version": "2.4.4",
-  "version_code": 21,
-  "update_url": "https://taiai.asia/krfr-v2.4.4-release.apk",
+  "latest_version": "2.5.1",
+  "version_code": 23,
+  "update_url": "https://github.com/kinsonstudio/krfr/releases/download/v2.5.1/krfr-v2.5.1-release.apk",
   "release_date": "2026-12-29",
-  "changelog": "v2.4.4 修复内置无线调试还原 SIM 时遇到权限错误就直接退出的问题。krfr 会核对卡槽和当前覆盖值，再尝试备用还原方式。连续两次回读确认覆盖已清空后才提示成功。若系统仍拒绝还原，可切换至 Shizuku 授权后重试。已在 Android 16 虚拟 SIM 上测试临时和持久覆盖还原，真机兼容性仍待验证。"
+  "changelog": "v2.5.1 内置无线调试执行自动覆盖时，若系统拒绝直接写入，krfr 会核对卡槽和当前配置，再尝试备用方式。连续两次回读与目标一致才确认写入成功。TikTok 工具箱新增应用排查和链接工具。收到 HTTP 404 时会提示页面不可用，避免误报断网。已在 Android 16 单张虚拟 SIM 上测试。还原后覆盖表已清空，部分名称仍显示旧值。真机和双卡兼容性待验证。"
 }

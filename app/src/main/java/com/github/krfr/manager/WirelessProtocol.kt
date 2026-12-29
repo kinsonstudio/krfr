@@ -1,6 +1,7 @@
 package com.github.krfr.manager
 
 import android.os.Parcel
+import android.os.PersistableBundle
 import android.os.Process
 import android.telephony.CarrierConfigManager as Keys
 import android.telephony.SubscriptionInfo
@@ -13,7 +14,7 @@ import kotlin.system.exitProcess
 
 /** Same APK, same device. The worker has no listening socket, Binder service or command interpreter. */
 internal enum class PhoneOp {
-    CHECK, ISUB, ISUB_FALLBACK, CARRIERS, OVERRIDES, CONFIG, OVERRIDE, SIM, LABEL, AUTO_LABEL, BRAND, SET_BRAND, NOTIFY, NETWORK, SIGNAL, RESET, RESET_ASSIST
+    CHECK, ISUB, ISUB_FALLBACK, CARRIERS, OVERRIDES, CONFIG, OVERRIDE, SIM, LABEL, AUTO_LABEL, BRAND, SET_BRAND, NOTIFY, NETWORK, SIGNAL, RESET, RESET_ASSIST, APP_SUPPORT
 }
 
 internal object WirelessProtocol {
@@ -81,6 +82,12 @@ internal object WirelessProtocol {
         writeInt(if (retry) 1 else 0)
     }) { ResetWrite.entries[readInt()] }
 
+    fun write(id: Int, config: PersistableBundle): WirelessWrite =
+        call(PhoneOp.OVERRIDE, id, { writePersistableBundle(config) }) {
+            check(dataAvail() >= 4)
+            WirelessWrite.entries[readInt()]
+        }
+
     fun assist(token: String) = call(PhoneOp.RESET_ASSIST, 0, { writeString(token) }) { readInt() == 1 }
 
     fun sim(id: Int): SubscriptionInfo? = call(PhoneOp.SIM, id) { readTypedObject(SubscriptionInfo.CREATOR) }
@@ -91,6 +98,13 @@ internal object WirelessWorker {
     private val allowed = setOf(Keys.KEY_SIM_COUNTRY_ISO_OVERRIDE_STRING, Keys.KEY_CARRIER_NAME_OVERRIDE_BOOL,
         Keys.KEY_CARRIER_NAME_STRING, Keys.KEY_FORCE_HOME_NETWORK_BOOL, CarrierReadback.RESOLVER,
         CarrierReadback.DISPLAY_CONDITION)
+
+    fun validateWrite(config: PersistableBundle) {
+        require(!config.isEmpty && allowed.containsAll(config.keySet()))
+        require(config.containsKey(Keys.KEY_SIM_COUNTRY_ISO_OVERRIDE_STRING) ||
+            config.getBoolean(Keys.KEY_CARRIER_NAME_OVERRIDE_BOOL, false) &&
+                !config.getString(Keys.KEY_CARRIER_NAME_STRING).isNullOrBlank())
+    }
 
     @JvmStatic
     fun main(args: Array<String>) {
@@ -181,10 +195,11 @@ internal object WirelessWorker {
                 PhoneOp.CONFIG -> writePersistableBundle(TelephonyHiddenApi.getConfigForSubId(id))
                 PhoneOp.RESET -> writeInt(reset(id, request).ordinal)
                 PhoneOp.RESET_ASSIST -> writeInt(if (WirelessResetBridge.launch(requireNotNull(request.readString()))) 1 else 0)
+                PhoneOp.APP_SUPPORT -> writeInt(AppSupport.run(id, request.readInt(), request.readInt()))
                 PhoneOp.OVERRIDE -> {
                     val config = request.readPersistableBundle()
-                    require(config == null || allowed.containsAll(config.keySet()))
-                    TelephonyHiddenApi.overrideConfig(id, config, false)
+                    if (config != null) validateWrite(config)
+                    writeInt(WirelessWrite.attempt { TelephonyHiddenApi.overrideConfig(id, config, false) }.ordinal)
                 }
                 PhoneOp.LABEL -> writeInt(if (SubscriptionHiddenApi.setSimDisplayName(id, request.readString())) 1 else 0)
                 PhoneOp.AUTO_LABEL -> SubscriptionHiddenApi.writeAutomaticLabel(id, requireNotNull(request.readString()), request.readInt())

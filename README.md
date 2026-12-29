@@ -48,7 +48,7 @@
 | 🌐 | **Trilingual UI** | English / 简体中文 / 繁體中文 — all interface texts localized; auto-matches system language on first launch |
 | 🔄 | **Update Check** | Built-in update checker backed by a fast domestic server (GitHub API as fallback) |
 
-> **v2.4.4** When Android denies a SIM reset over built-in wireless debugging, krfr now checks the SIM slot and current overrides before trying a fallback. Reset requires two consecutive readbacks confirming the overrides are gone. If Android still denies access, you can switch to Shizuku and retry. Temporary and persistent resets were tested on an Android 16 virtual SIM. Compatibility with physical devices remains unverified.
+> **v2.5.1** If Android rejects a direct write during Auto Cover over wireless debugging, krfr checks the SIM slot and current settings before trying a fallback. Two consecutive readbacks must match the requested values. The TikTok toolbox adds app troubleshooting and link tools. An HTTP 404 now indicates an unavailable page, not a lost connection. Tested on one Android 16 virtual SIM. Some carrier names remained visible after the override table was cleared. Physical devices and dual SIM setups still need verification.
 
 <p align="center">
   <img src="docs/krfr-240-wireless.png" width="245" alt="krfr 2.4.0 · Wireless debugging" />
@@ -122,7 +122,7 @@ app/src/main/java/com/github/krfr/
 - **Kotlin + Jetpack Compose** (Material 3)
 - **Shizuku** (`rikka.shizuku:api:13.1.5`) + HiddenApiBypass, fully rootless
 - [libadb-android 3.1.1](https://github.com/MuntashirAkon/libadb-android/tree/3.1.1) · [Wireless debugging dependencies](app/src/main/assets/wireless-notices.txt)
-- Package `com.github.krfr` · Latest version **v2.4.4**
+- Package `com.github.krfr` · Latest version **v2.5.1**
 - minSdk 26 / targetSdk 35 / compileSdk 37
 
 ### 📄 License

@@ -89,8 +89,9 @@ object DelegatedCarrierConfigOverride {
         }
     }
 
-    internal fun resetWithAdoptedPermission(context: Context, subId: Int, persistent: Boolean) {
-        invokeOverrideConfig(context, subId, null, persistent)
+    internal fun applyWithAdoptedPermission(context: Context, subId: Int, config: PersistableBundle?, persistent: Boolean) {
+        require(config == null || !persistent)
+        invokeOverrideConfig(context, subId, config, persistent)
     }
 
     private fun invokeOverrideConfig(

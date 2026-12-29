@@ -121,12 +121,21 @@ fun ConfigScreen(
     var pending by remember { mutableStateOf(false) }
     var statusIsError by remember { mutableStateOf(false) }
     var offerShizuku by remember { mutableStateOf(false) }
+    var deniedMessage by remember { mutableIntStateOf(R.string.wifi_reset_denied) }
+    fun explainDenial(error: Exception) {
+        deniedMessage = when (error) {
+            is CarrierConfigManager.WirelessWriteDenied -> R.string.wifi_write_denied
+            is CarrierConfigManager.WirelessResetDenied -> R.string.wifi_reset_denied
+            else -> return
+        }
+        offerShizuku = ShizukuHelper.isInstalled(context)
+    }
     if (offerShizuku && !isApplyingConfig) {
         val running = ShizukuHelper.isBinderAvailable()
         AlertDialog(
             onDismissRequest = { offerShizuku = false },
             title = { Text(stringResource(R.string.wifi_title)) },
-            text = { Text(stringResource(R.string.wifi_reset_denied)) },
+            text = { Text(stringResource(deniedMessage)) },
             confirmButton = {
                 TextButton(onClick = {
                     offerShizuku = false
@@ -222,6 +231,7 @@ fun ConfigScreen(
             } catch (e: Exception) {
                 pending = false
                 statusIsError = true
+                if (!OperationState.wasCancelled()) explainDenial(e)
                 statusMessage = if (OperationState.wasCancelled()) context.getString(R.string.operation_cancelled)
                     else context.getString(R.string.save_failed, formatErrorMessage(context, e))
                 LogStore.w("SIM ${card.slot} · auto · ${e.message}")
@@ -288,7 +298,7 @@ fun ConfigScreen(
                                         statusMessage = if (OperationState.wasCancelled()) {
                                             context.getString(R.string.operation_cancelled)
                                         } else {
-                                            offerShizuku = e is CarrierConfigManager.WirelessResetDenied && ShizukuHelper.isInstalled(context)
+                                            explainDenial(e)
                                             context.getString(R.string.reset_all_failed, formatErrorMessage(context, e))
                                         }
                                         LogStore.e(LogTexts.t("reset_all_failed", e.message.orEmpty()))
@@ -412,7 +422,7 @@ fun ConfigScreen(
                             statusMessage = if (OperationState.wasCancelled()) {
                                 context.getString(R.string.operation_cancelled)
                             } else {
-                                offerShizuku = e is CarrierConfigManager.WirelessResetDenied && ShizukuHelper.isInstalled(context)
+                                explainDenial(e)
                                 context.getString(R.string.reset_failed, formatErrorMessage(context, e))
                             }
                             LogStore.e(LogTexts.t("restore_exception", e.message.orEmpty()))
@@ -458,6 +468,7 @@ fun ConfigScreen(
                             statusMessage = if (OperationState.wasCancelled()) {
                                 context.getString(R.string.operation_cancelled)
                             } else {
+                                explainDenial(e)
                                 context.getString(R.string.save_failed, formatErrorMessage(context, e))
                             }
                             LogStore.e(LogTexts.t("save_exception", e.message.orEmpty()))

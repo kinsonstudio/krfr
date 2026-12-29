@@ -39,4 +39,5 @@
     <string name="wifi_retry">Reconnect</string>
     <string name="wifi_repair">Pair again</string>
     <string name="wifi_reset_denied">Android blocked the wireless SIM reset. Start Shizuku, authorize krfr and retry. No new pairing code is needed.</string>
+    <string name="wifi_write_denied">Android denied the wireless SIM change. Start Shizuku, authorize krfr and retry. Pairing again is not required.</string>
 </resources>

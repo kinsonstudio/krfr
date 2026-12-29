@@ -286,11 +286,11 @@
 
   <div class="dl-card">
     <div class="dl-meta">
-      <span class="version-tag">v2.4.4</span>
+      <span class="version-tag">v2.5.1</span>
       <span class="dl-date"><span data-i18n="dl_date">Updated</span> 2026-12-29</span>
-      <span class="dl-name">krfr-v2.4.4-release.apk</span>
+      <span class="dl-name">krfr-v2.5.1-release.apk</span>
     </div>
-    <a class="dl-btn" href="krfr-v2.4.4-release.apk" download>
+    <a class="dl-btn" href="krfr-v2.5.1-release.apk" download>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5"/>
         <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
@@ -360,7 +360,15 @@
     <p class="cl-empty" id="clEmpty" hidden data-i18n="cl_no_result">No matching entries.</p>
     <div class="cl-list">
       <details class="cl-item" open>
-        <summary class="cl-head"><span class="ver">v2.4.4<em>2026-12-29</em><span class="new-badge" data-i18n="badge_new">Latest</span></span><span class="cl-caret" aria-hidden="true"></span></summary>
+        <summary class="cl-head"><span class="ver">v2.5.1<em>2026-12-29</em><span class="new-badge" data-i18n="badge_new">Latest</span></span><span class="cl-caret" aria-hidden="true"></span></summary>
+        <ul>
+          <li data-i18n="c251a">If Android rejects a direct write during Auto Cover over wireless debugging, krfr checks the SIM slot and current settings before trying a fallback. Two consecutive readbacks must match the requested values.</li>
+          <li data-i18n="c251b">The TikTok toolbox adds app troubleshooting and link tools. An HTTP 404 now indicates an unavailable page, not a lost connection.</li>
+          <li data-i18n="c251c">Tested on one Android 16 virtual SIM. Some carrier names remained visible after the override table was cleared. Physical devices and dual SIM setups still need verification.</li>
+        </ul>
+      </details>
+      <details class="cl-item">
+        <summary class="cl-head"><span class="ver">v2.4.4<em>2026-12-29</em></span><span class="cl-caret" aria-hidden="true"></span></summary>
         <ul>
           <li data-i18n="c244a">When Android denies a SIM reset over built-in wireless debugging, krfr now checks the SIM slot and current overrides before trying a fallback.</li>
           <li data-i18n="c244b">Reset requires two consecutive readbacks confirming the overrides are gone. If Android still denies access, you can switch to Shizuku and retry.</li>
@@ -555,6 +563,9 @@ var I18N = {
     "cl_no_result": "No matching entries.",
     "badge_new": "Latest",
     "build_caption": "2.4.0 · Wireless debugging in light and dark mode",
+    "c251a": "If Android rejects a direct write during Auto Cover over wireless debugging, krfr checks the SIM slot and current settings before trying a fallback. Two consecutive readbacks must match the requested values.",
+    "c251b": "The TikTok toolbox adds app troubleshooting and link tools. An HTTP 404 now indicates an unavailable page, not a lost connection.",
+    "c251c": "Tested on one Android 16 virtual SIM. Some carrier names remained visible after the override table was cleared. Physical devices and dual SIM setups still need verification.",
     "c244a": "When Android denies a SIM reset over built-in wireless debugging, krfr now checks the SIM slot and current overrides before trying a fallback.",
     "c244b": "Reset requires two consecutive readbacks confirming the overrides are gone. If Android still denies access, you can switch to Shizuku and retry.",
     "c244c": "Temporary and persistent resets were tested on an Android 16 virtual SIM. Compatibility with physical devices remains unverified.",
@@ -654,6 +665,9 @@ var I18N = {
     "cl_no_result": "没有匹配的更新记录。",
     "badge_new": "最新",
     "build_caption": "2.4.0 · 内置无线调试，浅色与深色预览",
+    "c251a": "内置无线调试执行自动覆盖时，若系统拒绝直接写入，krfr 会核对卡槽和当前配置，再尝试备用方式。连续两次回读与目标一致才确认写入成功。",
+    "c251b": "TikTok 工具箱新增应用排查和链接工具。收到 HTTP 404 时会提示页面不可用，避免误报断网。",
+    "c251c": "已在 Android 16 单张虚拟 SIM 上测试。还原后覆盖表已清空，部分名称仍显示旧值。真机和双卡兼容性待验证。",
     "c244a": "修复内置无线调试还原 SIM 时遇到权限错误就直接退出的问题。krfr 会核对卡槽和当前覆盖值，再尝试备用还原方式。",
     "c244b": "连续两次回读确认覆盖已清空后才提示成功。若系统仍拒绝还原，可切换至 Shizuku 授权后重试。",
     "c244c": "已在 Android 16 虚拟 SIM 上测试临时和持久覆盖还原，真机兼容性仍待验证。",
@@ -753,6 +767,9 @@ var I18N = {
     "cl_no_result": "沒有符合的更新記錄。",
     "badge_new": "最新",
     "build_caption": "2.4.0 · 內建無線偵錯，淺色與深色預覽",
+    "c251a": "內建無線偵錯執行自動覆寫時，若系統拒絕直接寫入，krfr 會核對卡槽和目前設定，再嘗試備用方式。連續兩次讀取結果與目標一致才確認寫入成功。",
+    "c251b": "TikTok 工具箱新增應用程式疑難排解和連結工具。收到 HTTP 404 時會提示頁面無法使用，避免誤報斷線。",
+    "c251c": "已在 Android 16 單張虛擬 SIM 上測試。還原後覆寫表已清空，部分名稱仍顯示舊值。實機和雙卡相容性待驗證。",
     "c244a": "修復內建無線偵錯還原 SIM 時遇到權限錯誤就直接結束的問題。krfr 會核對卡槽和目前的覆寫值，再嘗試備用還原方式。",
     "c244b": "連續兩次讀取確認覆寫已清空後才會提示成功。若系統仍拒絕還原，可切換至 Shizuku 授權後重試。",
     "c244c": "已在 Android 16 虛擬 SIM 上測試暫時與持久覆寫的還原，實機相容性仍待驗證。",

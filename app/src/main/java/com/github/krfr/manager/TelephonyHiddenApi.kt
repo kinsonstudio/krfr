@@ -23,10 +23,8 @@ internal object TelephonyHiddenApi {
     }
 
     fun overrideConfig(subId: Int, bundle: PersistableBundle?, persistent: Boolean) {
-        if (WirelessLink.active) {
-            require(!persistent)
-            return WirelessProtocol.call(PhoneOp.OVERRIDE, subId, { writePersistableBundle(bundle) }) { Unit }
-        }
+        // App-side wireless writes require a slot check and typed reply in CarrierConfigManager.
+        check(!WirelessLink.active) { "Device access changed" }
         val loader = getCarrierConfigLoader()
             ?: throw IllegalStateException("无法获取 CarrierConfigLoader 服务")
         val method = loader.javaClass.getMethod(

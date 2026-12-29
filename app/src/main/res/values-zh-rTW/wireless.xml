@@ -39,4 +39,5 @@
     <string name="wifi_retry">重新連線</string>
     <string name="wifi_repair">重新配對</string>
     <string name="wifi_reset_denied">系統拒絕透過無線偵錯還原 SIM。請啟動 Shizuku 並授權 krfr 後重試，無需重新配對。</string>
+    <string name="wifi_write_denied">系統未允許透過內建無線偵錯寫入 SIM 設定。請啟動 Shizuku 並授權 krfr 後重試，無需重新配對。</string>
 </resources>

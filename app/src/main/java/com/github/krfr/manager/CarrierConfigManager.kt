@@ -208,7 +208,7 @@ object CarrierConfigManager {
             it.subId == id && it.slot == candidate.slot && it.savedTarget == candidate.savedTarget
         } ?: return false
         if (!Coverage.eligible(live) || OperationState.wasCancelled()) return false
-        if (!prefs.edit().putBoolean("repair_$id", false).commit()) return false
+        // Only a confirmed setCarrierConfig(retry = true) consumes the saved retry.
         val goal = live.savedTarget
         LogStore.i("SIM ${live.slot} · ${Coverage.score(live)}/100 · retry")
         setCarrierConfig(context, id, goal["国家码"], goal["运营商名称"], retry = true)
@@ -372,13 +372,14 @@ object CarrierConfigManager {
     private val LOGICAL_SLOT_PATTERN = Regex("""Logical SIM slot (\d+): subId=(\d+)""")
 
     private fun readNames(context: Context, subId: Int): SystemNames {
-        val info = SubscriptionHiddenApi.getActiveSubscriptionInfo(subId) as? android.telephony.SubscriptionInfo
+        val info = runCatching { SubscriptionHiddenApi.getActiveSubscriptionInfo(subId) as? android.telephony.SubscriptionInfo }.getOrNull()
             ?: runCatching { context.getSystemService(SubscriptionManager::class.java)
                 ?.getActiveSubscriptionInfo(subId) }.getOrNull()
         val tm = context.getSystemService(TelephonyManager::class.java)?.createForSubscriptionId(subId)
         return SystemNames(info?.carrierName?.toString(), info?.displayName?.toString(),
             runCatching { tm?.simOperatorName }.getOrNull()?.ifBlank { null },
-            SubscriptionHiddenApi.readOperatorBrand(subId), runCatching { tm?.networkOperatorName }.getOrNull())
+            runCatching { SubscriptionHiddenApi.readOperatorBrand(subId) }.getOrNull(),
+            runCatching { tm?.networkOperatorName }.getOrNull())
     }
 
     private fun verifyNames(context: Context, subId: Int, target: String?, previous: String?,
@@ -573,9 +574,73 @@ object CarrierConfigManager {
     internal class WirelessResetDenied(message: String) : IllegalStateException(message)
     private class ResetPending : IllegalStateException("Reset readback pending")
 
+    internal class WirelessWriteDenied(message: String) : IllegalStateException(message)
+
+    private fun writeWireless(context: Context, id: Int, slot: Int, config: PersistableBundle) {
+        val strings = LanguageManager.applyLocale(context)
+        val failed = strings.getString(R.string.readback_failed)
+        val target = parseConfigBundle(config)
+        val detail = "SIM${slot + 1} subId=$id · wireless write"
+        fun checkActive() {
+            if (Thread.currentThread().isInterrupted || OperationState.wasCancelled()) throw InterruptedException()
+            check(WirelessLink.active) { failed }
+        }
+        fun sameCard() {
+            checkActive()
+            invalidateReadCaches()
+            check(getPhoneIdForSubId(context, id) == slot) { failed }
+        }
+        val previous = getCurrentConfigsByDumpsys(forceRefresh = true)[slot]
+        sameCard()
+        val direct = WirelessProtocol.write(id, config)
+        LogStore.i("$detail · $direct")
+        var denied = false
+        if (direct != WirelessWrite.SUBMITTED) {
+            sameCard()
+            val actual = getCurrentConfigsByDumpsys(forceRefresh = true)[slot]
+            val decision = decideWirelessWrite(slot, getPhoneIdForSubId(context, id), previous, actual, target)
+            LogStore.w("$detail · $decision")
+            when (decision) {
+                WriteDecision.STOP -> error(failed)
+                WriteDecision.VERIFY -> Unit
+                WriteDecision.ASSIST -> {
+                    sameCard()
+                    val submitted = runCatching {
+                        WirelessResetBridge.submit(id, slot, false, WirelessProtocol::assist, config)
+                    }.onFailure {
+                        if (it is InterruptedException) throw it
+                        LogStore.w("$detail · helper ${it.javaClass.simpleName}")
+                    }.getOrDefault(false)
+                    LogStore.i("$detail · helper submitted=$submitted")
+                    denied = !submitted
+                }
+            }
+        }
+        // ADB completion is not confirmation. Delayed vendor writes can arrive after a negative acknowledgement.
+        val confirmation = WriteConfirmation(target)
+        val deadline = android.os.SystemClock.elapsedRealtime() + if (denied) 2500L else 8000L
+        do {
+            checkActive()
+            if (confirmation.accept(getCurrentConfigsByDumpsys(forceRefresh = true)[slot])) {
+                sameCard()
+                LogStore.i("$detail · verified twice")
+                syncSubscriptionAfterOverride(context, id, config)
+                return
+            }
+            Thread.sleep(300)
+        } while (android.os.SystemClock.elapsedRealtime() < deadline)
+        LogStore.w("$detail · readback unconfirmed")
+        if (denied) throw WirelessWriteDenied(strings.getString(R.string.wifi_write_denied))
+        error(failed)
+    }
+
     private fun overrideCarrierConfig(context: Context, subId: Int, bundle: PersistableBundle?) {
         val failure = LanguageManager.applyLocale(context).getString(R.string.readback_failed)
         val phoneId = getPhoneIdForSubId(context, subId) ?: error(failure)
+        if (bundle != null && WirelessLink.active) {
+            writeWireless(context, subId, phoneId, bundle)
+            return
+        }
         var timeout = if (bundle == null) 4_000L else 3_000L
         try {
             TelephonyHiddenApi.overrideConfig(subId, bundle, persistent = false)
