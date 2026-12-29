@@ -59,3 +59,40 @@ class WirelessResetTest {
         assertTrue(WirelessReset.read(dump("null", "null"))[0]!!.isEmpty())
     }
 }
+
+class WirelessPermissionResetTest {
+    @Test fun onlyWriteDenialSelectsTheFallback() {
+        assertEquals(ResetWrite.SESSION, ResetWrite.attempt(false) {})
+        assertEquals(ResetWrite.PERSISTENT, ResetWrite.attempt(true) {})
+        assertEquals(ResetWrite.DENIED_SESSION, ResetWrite.attempt(false) { throw SecurityException() })
+        assertEquals(ResetWrite.DENIED_PERSISTENT, ResetWrite.attempt(true) { throw SecurityException() })
+        assertThrows(IllegalStateException::class.java) { ResetWrite.attempt(false) { error("SIM changed") } }
+    }
+
+    @Test fun twoSimCardsCannotShareATicketEvenWithIdenticalNames() {
+        val first = ResetTicket(4, 0, false, 100)
+        val second = ResetTicket(1, 1, true, 100)
+        assertFalse(first.claim(second.token, 120, 0, false))
+        assertFalse(second.claim(first.token, 120, 1, false))
+        assertTrue(first.claim(first.token, 120, 0, false))
+        assertFalse(first.claim(first.token, 121, 0, false))
+        assertTrue(second.claim(second.token, 122, 1, false))
+    }
+
+    @Test fun staleCancelledOrMovedSubscriptionCannotReset() {
+        val ticket = ResetTicket(4, 0, false, 100)
+        assertFalse(ticket.claim(null, 101, 0, false))
+        assertFalse(ticket.claim(ticket.token, 101, 1, false))
+        assertFalse(ticket.claim(ticket.token, 101, -1, false))
+        assertFalse(ticket.claim(ticket.token, 101, 0, true))
+        assertFalse(ticket.claim(ticket.token, 8101, 0, false))
+    }
+
+    @Test fun changingSlotOrTargetStopsTheFallback() {
+        val before = mapOf("国家码" to "us", "运营商名称" to "T-Mobile USA")
+        assertTrue(WirelessReset.mayRetry(0, 0, before, before))
+        assertFalse(WirelessReset.mayRetry(0, 1, before, before))
+        assertFalse(WirelessReset.mayRetry(1, 1, before, before + ("国家码" to "jp")))
+        assertFalse(WirelessReset.mayRetry(1, 1, before, null))
+    }
+}

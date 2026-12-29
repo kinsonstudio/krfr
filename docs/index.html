@@ -286,11 +286,11 @@
 
   <div class="dl-card">
     <div class="dl-meta">
-      <span class="version-tag">v2.4.3</span>
+      <span class="version-tag">v2.4.4</span>
       <span class="dl-date"><span data-i18n="dl_date">Updated</span> 2026-12-29</span>
-      <span class="dl-name">krfr-v2.4.3-release.apk</span>
+      <span class="dl-name">krfr-v2.4.4-release.apk</span>
     </div>
-    <a class="dl-btn" href="krfr-v2.4.3-release.apk" download>
+    <a class="dl-btn" href="krfr-v2.4.4-release.apk" download>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5"/>
         <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
@@ -360,7 +360,15 @@
     <p class="cl-empty" id="clEmpty" hidden data-i18n="cl_no_result">No matching entries.</p>
     <div class="cl-list">
       <details class="cl-item" open>
-        <summary class="cl-head"><span class="ver">v2.4.3<em>2026-12-29</em><span class="new-badge" data-i18n="badge_new">Latest</span></span><span class="cl-caret" aria-hidden="true"></span></summary>
+        <summary class="cl-head"><span class="ver">v2.4.4<em>2026-12-29</em><span class="new-badge" data-i18n="badge_new">Latest</span></span><span class="cl-caret" aria-hidden="true"></span></summary>
+        <ul>
+          <li data-i18n="c244a">When Android denies a SIM reset over built-in wireless debugging, krfr now checks the SIM slot and current overrides before trying a fallback.</li>
+          <li data-i18n="c244b">Reset requires two consecutive readbacks confirming the overrides are gone. If Android still denies access, you can switch to Shizuku and retry.</li>
+          <li data-i18n="c244c">Temporary and persistent resets were tested on an Android 16 virtual SIM. Compatibility with physical devices remains unverified.</li>
+        </ul>
+      </details>
+      <details class="cl-item">
+        <summary class="cl-head"><span class="ver">v2.4.3<em>2026-12-29</em></span><span class="cl-caret" aria-hidden="true"></span></summary>
         <ul>
           <li data-i18n="c243a">Update in place to keep your existing wireless debugging key. With Wi-Fi and wireless debugging enabled, krfr now looks up the current local port and reconnects automatically.</li>
           <li data-i18n="c243b">If discovery fails, enter the connection port shown on the main Wireless debugging screen. A timeout keeps your saved key intact.</li>
@@ -547,6 +555,9 @@ var I18N = {
     "cl_no_result": "No matching entries.",
     "badge_new": "Latest",
     "build_caption": "2.4.0 · Wireless debugging in light and dark mode",
+    "c244a": "When Android denies a SIM reset over built-in wireless debugging, krfr now checks the SIM slot and current overrides before trying a fallback.",
+    "c244b": "Reset requires two consecutive readbacks confirming the overrides are gone. If Android still denies access, you can switch to Shizuku and retry.",
+    "c244c": "Temporary and persistent resets were tested on an Android 16 virtual SIM. Compatibility with physical devices remains unverified.",
     "c243a": "Update in place to keep your existing wireless debugging key. With Wi-Fi and wireless debugging enabled, krfr now looks up the current local port and reconnects automatically.",
     "c243b": "If discovery fails, enter the connection port shown on the main Wireless debugging screen. A timeout keeps your saved key intact.",
     "c243c": "Use Pair again if Android has forgotten the pairing or the app data was cleared. Shizuku still takes priority when authorized.",
@@ -643,6 +654,9 @@ var I18N = {
     "cl_no_result": "没有匹配的更新记录。",
     "badge_new": "最新",
     "build_caption": "2.4.0 · 内置无线调试，浅色与深色预览",
+    "c244a": "修复内置无线调试还原 SIM 时遇到权限错误就直接退出的问题。krfr 会核对卡槽和当前覆盖值，再尝试备用还原方式。",
+    "c244b": "连续两次回读确认覆盖已清空后才提示成功。若系统仍拒绝还原，可切换至 Shizuku 授权后重试。",
+    "c244c": "已在 Android 16 虚拟 SIM 上测试临时和持久覆盖还原，真机兼容性仍待验证。",
     "c243a": "直接覆盖安装即可保留原配对密钥。开启 Wi-Fi 和无线调试后，krfr 会自动查找本机当前端口并重连，无需重复输入配对码。",
     "c243b": "若未找到端口，可手动输入无线调试主页上的连接端口。搜索超时不会清除配对记录。",
     "c243c": "若系统已取消配对或应用数据已清除，请重新配对。已授权的 Shizuku 仍优先使用。",
@@ -739,6 +753,9 @@ var I18N = {
     "cl_no_result": "沒有符合的更新記錄。",
     "badge_new": "最新",
     "build_caption": "2.4.0 · 內建無線偵錯，淺色與深色預覽",
+    "c244a": "修復內建無線偵錯還原 SIM 時遇到權限錯誤就直接結束的問題。krfr 會核對卡槽和目前的覆寫值，再嘗試備用還原方式。",
+    "c244b": "連續兩次讀取確認覆寫已清空後才會提示成功。若系統仍拒絕還原，可切換至 Shizuku 授權後重試。",
+    "c244c": "已在 Android 16 虛擬 SIM 上測試暫時與持久覆寫的還原，實機相容性仍待驗證。",
     "c243a": "直接更新即可保留原配對金鑰。開啟 Wi-Fi 和無線偵錯後，krfr 會自動尋找本機目前的通訊埠並重新連線，無需重複輸入配對碼。",
     "c243b": "若找不到通訊埠，可手動輸入無線偵錯首頁的連線通訊埠。搜尋逾時不會清除配對記錄。",
     "c243c": "若系統已取消配對或已清除應用程式資料，請重新配對。已授權的 Shizuku 仍優先使用。",

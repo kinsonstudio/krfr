@@ -38,4 +38,5 @@
     <string name="wifi_reuse_steps">保持 Wi-Fi 和无线调试开启，krfr 会使用原密钥连接。只有系统已取消配对时，才需要重新配对。</string>
     <string name="wifi_retry">重新连接</string>
     <string name="wifi_repair">重新配对</string>
+    <string name="wifi_reset_denied">系统拒绝通过无线调试还原 SIM。请启动 Shizuku 并授权 krfr 后重试，无需重新配对。</string>
 </resources>

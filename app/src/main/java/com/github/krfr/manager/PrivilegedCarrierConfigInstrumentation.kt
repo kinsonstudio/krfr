@@ -26,6 +26,17 @@ class PrivilegedCarrierConfigInstrumentation : Instrumentation() {
     override fun onCreate(arguments: Bundle) {
         super.onCreate(arguments)
 
+        if (arguments.containsKey(WirelessResetBridge.ARG)) {
+            Thread({
+                val submitted = runCatching {
+                    WirelessResetBridge.perform(this, arguments.getString(WirelessResetBridge.ARG))
+                }.onFailure {
+                    LogStore.w("Wireless reset helper: ${TelephonyHiddenApi.unwrapCause(it).javaClass.simpleName}")
+                }.getOrDefault(false)
+                finish(if (submitted) 0 else 1, Bundle())
+            }, "krfr-reset").start()
+            return
+        }
         val subId = readIntArg(arguments, ARG_SUB_ID, "subId", default = -1)
         val bundle = buildOverrideBundle(arguments)
         if (subId < 0) {

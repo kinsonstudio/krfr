@@ -85,3 +85,32 @@ internal object WirelessReset {
     fun mayRetry(slot: Int, liveSlot: Int?, previous: Map<String, String>, live: Map<String, String>?) =
         slot == liveSlot && previous.isNotEmpty() && CarrierReadback.matches(live, previous)
 }
+
+/** A denial from the write itself is different from failure to inspect a subscription. */
+internal enum class ResetWrite(val persistent: Boolean, val denied: Boolean) {
+    SESSION(false, false), PERSISTENT(true, false), DENIED_SESSION(false, true), DENIED_PERSISTENT(true, true);
+
+    companion object {
+        fun attempt(persistent: Boolean, write: () -> Unit): ResetWrite = try {
+            write()
+            if (persistent) PERSISTENT else SESSION
+        } catch (_: SecurityException) {
+            if (persistent) DENIED_PERSISTENT else DENIED_SESSION
+        }
+    }
+}
+
+/** Only an outstanding in-process reset can be consumed, once, by this APK's instrumentation. */
+internal class ResetTicket(val subId: Int, val slot: Int, val persistent: Boolean, private val started: Long) {
+    val token = java.util.UUID.randomUUID().toString()
+    @Volatile var submitted = false
+    private var used = false
+
+    @Synchronized
+    fun claim(value: String?, now: Long, currentSlot: Int, cancelled: Boolean): Boolean {
+        if (used || value != token || now - started !in 0L..8000L || cancelled ||
+            slot !in 0..1 || subId < 0 || slot != currentSlot) return false
+        used = true
+        return true
+    }
+}

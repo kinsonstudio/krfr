@@ -1,8 +1,8 @@
 {
   "app": "krfr",
-  "latest_version": "2.4.3",
-  "version_code": 20,
-  "update_url": "https://taiai.asia/krfr-v2.4.3-release.apk",
+  "latest_version": "2.4.4",
+  "version_code": 21,
+  "update_url": "https://taiai.asia/krfr-v2.4.4-release.apk",
   "release_date": "2026-12-29",
-  "changelog": "v2.4.3 直接覆盖安装即可保留原配对密钥。开启 Wi-Fi 和无线调试后，krfr 会自动查找本机当前端口并重连，无需重复输入配对码。若未找到端口，可手动输入无线调试主页上的连接端口。搜索超时不会清除配对记录。若系统已取消配对或应用数据已清除，请重新配对。已授权的 Shizuku 仍优先使用。"
+  "changelog": "v2.4.4 修复内置无线调试还原 SIM 时遇到权限错误就直接退出的问题。krfr 会核对卡槽和当前覆盖值，再尝试备用还原方式。连续两次回读确认覆盖已清空后才提示成功。若系统仍拒绝还原，可切换至 Shizuku 授权后重试。已在 Android 16 虚拟 SIM 上测试临时和持久覆盖还原，真机兼容性仍待验证。"
 }

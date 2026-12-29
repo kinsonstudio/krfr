@@ -13,7 +13,7 @@ import kotlin.system.exitProcess
 
 /** Same APK, same device. The worker has no listening socket, Binder service or command interpreter. */
 internal enum class PhoneOp {
-    CHECK, ISUB, ISUB_FALLBACK, CARRIERS, OVERRIDES, CONFIG, OVERRIDE, SIM, LABEL, AUTO_LABEL, BRAND, SET_BRAND, NOTIFY, NETWORK, SIGNAL, RESET
+    CHECK, ISUB, ISUB_FALLBACK, CARRIERS, OVERRIDES, CONFIG, OVERRIDE, SIM, LABEL, AUTO_LABEL, BRAND, SET_BRAND, NOTIFY, NETWORK, SIGNAL, RESET, RESET_ASSIST
 }
 
 internal object WirelessProtocol {
@@ -79,7 +79,9 @@ internal object WirelessProtocol {
         writeString(target["国家码"])
         writeString(target["运营商名称"])
         writeInt(if (retry) 1 else 0)
-    }) { readInt() == 1 }
+    }) { ResetWrite.entries[readInt()] }
+
+    fun assist(token: String) = call(PhoneOp.RESET_ASSIST, 0, { writeString(token) }) { readInt() == 1 }
 
     fun sim(id: Int): SubscriptionInfo? = call(PhoneOp.SIM, id) { readTypedObject(SubscriptionInfo.CREATOR) }
     fun brand(id: Int, name: String?) = call(PhoneOp.SET_BRAND, id, { writeString(name) }) { Unit }
@@ -131,7 +133,7 @@ internal object WirelessWorker {
         return direct?.takeIf { "mOverrideConfigs" in it } ?: report("carrier_config")
     }
 
-    private fun reset(id: Int, request: Parcel): Boolean {
+    private fun reset(id: Int, request: Parcel): ResetWrite {
         val slot = request.readInt()
         require(slot in 0..1)
         val target = mapOf("国家码" to request.readString().orEmpty(),
@@ -147,8 +149,7 @@ internal object WirelessWorker {
             check(mapping.any { it == "Logical SIM slot $slot: subId=$id" }) { "SIM changed" }
         }
         // A reset is an explicit null, never an empty bundle (which merges with existing keys).
-        TelephonyHiddenApi.overrideConfig(id, null, persistent)
-        return persistent
+        return ResetWrite.attempt(persistent) { TelephonyHiddenApi.overrideConfig(id, null, persistent) }
     }
 
     internal fun respond(line: String) = WirelessProtocol.decode(line) {
@@ -178,7 +179,8 @@ internal object WirelessWorker {
                 }
                 PhoneOp.SIM -> writeTypedObject(SubscriptionHiddenApi.getActiveSubscriptionInfo(id) as? SubscriptionInfo, 0)
                 PhoneOp.CONFIG -> writePersistableBundle(TelephonyHiddenApi.getConfigForSubId(id))
-                PhoneOp.RESET -> writeInt(if (reset(id, request)) 1 else 0)
+                PhoneOp.RESET -> writeInt(reset(id, request).ordinal)
+                PhoneOp.RESET_ASSIST -> writeInt(if (WirelessResetBridge.launch(requireNotNull(request.readString()))) 1 else 0)
                 PhoneOp.OVERRIDE -> {
                     val config = request.readPersistableBundle()
                     require(config == null || allowed.containsAll(config.keySet()))

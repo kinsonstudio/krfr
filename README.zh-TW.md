@@ -48,7 +48,7 @@
 | 🌐 | **三語介面** | 英文 / 简体中文 / 繁體中文，全部介面文字本地化，首次進入自動匹配系統語言 |
 | 🔄 | **檢查更新** | 內建更新檢測，優先走國內伺服器（GitHub API 自動兜底） |
 
-> **v2.4.3** 直接更新即可保留原配對金鑰。開啟 Wi-Fi 和無線偵錯後，krfr 會自動尋找本機目前的通訊埠並重新連線，無需重複輸入配對碼。若找不到通訊埠，可手動輸入無線偵錯首頁的連線通訊埠。搜尋逾時不會清除配對記錄。若系統已取消配對或已清除應用程式資料，請重新配對。已授權的 Shizuku 仍優先使用。
+> **v2.4.4** 修復內建無線偵錯還原 SIM 時遇到權限錯誤就直接結束的問題。krfr 會核對卡槽和目前的覆寫值，再嘗試備用還原方式。連續兩次讀取確認覆寫已清空後才會提示成功。若系統仍拒絕還原，可切換至 Shizuku 授權後重試。已在 Android 16 虛擬 SIM 上測試暫時與持久覆寫的還原，實機相容性仍待驗證。
 
 <p align="center">
   <img src="docs/krfr-240-wireless.png" width="245" alt="krfr 2.4.0 · Wireless debugging" />
@@ -122,7 +122,7 @@ app/src/main/java/com/github/krfr/
 - **Kotlin + Jetpack Compose**（Material 3）
 - **Shizuku**（`rikka.shizuku:api:13.1.5`）+ HiddenApiBypass，全程免 Root
 - [libadb-android 3.1.1](https://github.com/MuntashirAkon/libadb-android/tree/3.1.1) · [Wireless debugging dependencies](app/src/main/assets/wireless-notices.txt)
-- 套件名稱 `com.github.krfr` · 最新版本 **v2.4.3**
+- 套件名稱 `com.github.krfr` · 最新版本 **v2.4.4**
 - minSdk 26 / targetSdk 35 / compileSdk 37
 
 ### 📄 授權條款

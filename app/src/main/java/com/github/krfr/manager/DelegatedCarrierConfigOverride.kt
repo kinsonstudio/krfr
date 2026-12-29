@@ -89,6 +89,10 @@ object DelegatedCarrierConfigOverride {
         }
     }
 
+    internal fun resetWithAdoptedPermission(context: Context, subId: Int, persistent: Boolean) {
+        invokeOverrideConfig(context, subId, null, persistent)
+    }
+
     private fun invokeOverrideConfig(
         context: Context,
         subId: Int,

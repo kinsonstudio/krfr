@@ -1,7 +1,7 @@
 package com.github.krfr.manager
 import com.github.krfr.R
 
-// 单 APK：Shizuku 直连 CarrierConfig，受限时委托 shell 权限回退；不用 am instrument shell（会 force-stop 闪退）。
+// 无线调试的还原备用路径仅允许同进程、无重启的操作。
 
 import android.content.Context
 import android.os.IBinder
@@ -158,17 +158,20 @@ object CarrierConfigManager {
         check(active.isNotEmpty()) { LanguageManager.applyLocale(context).getString(R.string.no_sim) }
         val warnings = linkedSetOf<String>()
         var failures = 0
+        var denied: WirelessResetDenied? = null
         for (subId in active) {
             runCatching {
                 val result = resetCarrierConfig(context, subId)
                 warnings += result.warnings
             }.onFailure {
                 failures++
-                LogStore.e(LogTexts.t("reset_failed", it.message.orEmpty()))
+                if (it is WirelessResetDenied) denied = it
+                LogStore.e("subId=$subId · " + LogTexts.t("reset_failed", it.message.orEmpty()))
             }
         }
         invalidateReadCaches()
         if (failures > 0) {
+            denied?.let { throw it }
             throw IllegalStateException("有 $failures 张卡还原失败，请查看运行日志")
         }
         if (warnings.isEmpty()) LogStore.i(LogTexts.t("reset_all_done", System.currentTimeMillis() - startedAt, active.size))
@@ -521,8 +524,26 @@ object CarrierConfigManager {
         fun issue(retry: Boolean) {
             if (OperationState.wasCancelled() || Thread.currentThread().isInterrupted) throw InterruptedException()
             check(WirelessLink.active && currentSlot() == slot) { failure }
-            val persistent = WirelessProtocol.reset(id, slot, target, retry)
-            LogStore.i("SIM ${slot + 1} · wireless reset · persistent=$persistent")
+            val result = WirelessProtocol.reset(id, slot, target, retry)
+            val detail = "SIM${slot + 1} subId=$id · wireless reset · $result"
+            if (!result.denied) {
+                LogStore.i(detail)
+                return
+            }
+            LogStore.w("$detail · SecurityException · checking before fallback")
+            val actual = getCurrentConfigsByDumpsys(forceRefresh = true)[slot]
+            if (actual?.isEmpty() == true && currentSlot() == slot) return
+            check(WirelessLink.active && WirelessReset.mayRetry(slot, currentSlot(), previous, actual)) { failure }
+            if (OperationState.wasCancelled() || Thread.currentThread().isInterrupted) throw InterruptedException()
+            val submitted = runCatching {
+                WirelessResetBridge.submit(id, slot, result.persistent, WirelessProtocol::assist)
+            }.onFailure {
+                if (it is InterruptedException) throw it
+                LogStore.w("$detail · helper ${it.javaClass.simpleName}")
+            }.getOrDefault(false)
+            LogStore.i("$detail · helper submitted=$submitted")
+            if (!submitted) throw WirelessResetDenied(LanguageManager.applyLocale(context)
+                .getString(R.string.wifi_reset_denied))
         }
         issue(retry = false)
         SubscriptionHiddenApi.syncAfterRestore(context, id)
@@ -530,6 +551,7 @@ object CarrierConfigManager {
         var emptyReads = 0
         var retried = false
         val started = android.os.SystemClock.elapsedRealtime()
+        var deadline = started + 7500L
         do {
             if (!WirelessLink.active) error(failure)
             val actual = getCurrentConfigsByDumpsys(forceRefresh = true)[slot]
@@ -540,12 +562,15 @@ object CarrierConfigManager {
                 if (!WirelessReset.mayRetry(slot, currentSlot(), previous, actual)) error(failure)
                 retried = true
                 issue(retry = true)
+                // A slow framework callback must not consume the readback window.
+                deadline = maxOf(deadline, android.os.SystemClock.elapsedRealtime() + 4500L)
             }
             Thread.sleep(350)
-        } while (android.os.SystemClock.elapsedRealtime() - started < 7500L)
+        } while (android.os.SystemClock.elapsedRealtime() < deadline)
         throw ResetPending()
     }
 
+    internal class WirelessResetDenied(message: String) : IllegalStateException(message)
     private class ResetPending : IllegalStateException("Reset readback pending")
 
     private fun overrideCarrierConfig(context: Context, subId: Int, bundle: PersistableBundle?) {

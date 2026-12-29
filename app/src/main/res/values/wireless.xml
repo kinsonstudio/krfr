@@ -38,4 +38,5 @@
     <string name="wifi_reuse_steps">Keep Wi-Fi and wireless debugging on. krfr will reuse the saved key. Pair again only if Android has forgotten this device.</string>
     <string name="wifi_retry">Reconnect</string>
     <string name="wifi_repair">Pair again</string>
+    <string name="wifi_reset_denied">Android blocked the wireless SIM reset. Start Shizuku, authorize krfr and retry. No new pairing code is needed.</string>
 </resources>
