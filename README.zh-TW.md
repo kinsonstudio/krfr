@@ -48,7 +48,7 @@
 | 🌐 | **三語介面** | 英文 / 简体中文 / 繁體中文，全部介面文字本地化，首次進入自動匹配系統語言 |
 | 🔄 | **檢查更新** | 內建更新檢測，優先走國內伺服器（GitHub API 自動兜底） |
 
-> **v2.6.0** 支援一鍵雙卡覆寫，逐卡顯示結果。未選目標時預設使用美國 T-Mobile。可在設定頁還原單卡或全部 SIM。官方版新增可選 Root 授權。Android 10 以上可在進階模式嘗試修改系統回報的 MCC/MNC。Carrier ID 還需要支援測試介面的可偵錯系統。進階覆寫可能影響通話、簡訊和行動數據。請保留 Root 權限，換卡或解除安裝前先還原。Root 和雙卡實機相容性待驗證。
+> **v2.6.1** 還原後切換目標時，系統可能延遲生效。內建無線偵錯對已提交但仍為空的設定延長讀取等待時間至 30 秒，避免重複提交，並連續兩次確認結果。 支援一鍵雙卡覆寫，逐卡顯示結果。未選目標時預設使用美國 T-Mobile。可在設定頁還原單卡或全部 SIM。官方版新增可選 Root 授權。Android 10 以上可在進階模式嘗試修改系統回報的 MCC/MNC。Carrier ID 還需要支援測試介面的可偵錯系統。進階覆寫可能影響通話、簡訊和行動數據。請保留 Root 權限，換卡或解除安裝前先還原。Root 和雙卡實機相容性待驗證。
 
 <p align="center">
   <img src="docs/krfr-240-wireless.png" width="245" alt="krfr 2.4.0 · Wireless debugging" />
@@ -122,7 +122,7 @@ app/src/main/java/com/github/krfr/
 - **Kotlin + Jetpack Compose**（Material 3）
 - **Shizuku**（`rikka.shizuku:api:13.1.5`）+ HiddenApiBypass
 - [libadb-android 3.1.1](https://github.com/MuntashirAkon/libadb-android/tree/3.1.1) · [Wireless debugging dependencies](app/src/main/assets/wireless-notices.txt)
-- 套件名稱 `com.github.krfr` · 最新版本 **v2.6.0**
+- 套件名稱 `com.github.krfr` · 最新版本 **v2.6.1**
 - minSdk 26 / targetSdk 35 / compileSdk 37
 
 ### 📄 授權條款

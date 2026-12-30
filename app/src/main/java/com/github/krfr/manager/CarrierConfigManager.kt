@@ -616,7 +616,19 @@ object CarrierConfigManager {
         sameCard()
         val direct = WirelessProtocol.write(id, config)
         LogStore.i("$detail · $direct")
+        fun assist(): Boolean {
+            sameCard()
+            val submitted = runCatching {
+                WirelessResetBridge.submit(id, slot, false, WirelessProtocol::assist, config)
+            }.onFailure {
+                if (it is InterruptedException) throw it
+                LogStore.w("$detail · helper ${it.javaClass.simpleName}")
+            }.getOrDefault(false)
+            LogStore.i("$detail · helper submitted=$submitted")
+            return submitted
+        }
         var denied = false
+        val watch = EmptyWriteWatch(direct, previous)
         if (direct != WirelessWrite.SUBMITTED) {
             sameCard()
             val actual = getCurrentConfigsByDumpsys(forceRefresh = true)[slot]
@@ -625,22 +637,13 @@ object CarrierConfigManager {
             when (decision) {
                 WriteDecision.STOP -> error(failed)
                 WriteDecision.VERIFY -> Unit
-                WriteDecision.ASSIST -> {
-                    sameCard()
-                    val submitted = runCatching {
-                        WirelessResetBridge.submit(id, slot, false, WirelessProtocol::assist, config)
-                    }.onFailure {
-                        if (it is InterruptedException) throw it
-                        LogStore.w("$detail · helper ${it.javaClass.simpleName}")
-                    }.getOrDefault(false)
-                    LogStore.i("$detail · helper submitted=$submitted")
-                    denied = !submitted
-                }
+                WriteDecision.ASSIST -> denied = !assist()
             }
         }
         // ADB completion is not confirmation. Delayed vendor writes can arrive after a negative acknowledgement.
         val confirmation = WriteConfirmation(target)
-        val deadline = android.os.SystemClock.elapsedRealtime() + if (denied) 2500L else 12000L
+        val started = android.os.SystemClock.elapsedRealtime()
+        var deadline = started + if (denied) 2500L else 12000L
         var samples = 0
         var lastState = ""
         var finalRead = false
@@ -648,6 +651,7 @@ object CarrierConfigManager {
             checkActive()
             val actual = getCurrentConfigsByDumpsys(forceRefresh = true)[slot]
             samples++
+            watch.observe(actual)
             lastState = when {
                 actual == null -> "missing"
                 actual.isEmpty() -> "empty"
@@ -660,12 +664,20 @@ object CarrierConfigManager {
                 syncSubscriptionAfterOverride(context, id, config)
                 return
             }
+            // A busy phone process can queue a successful submission for many seconds.
+            // Never send another write on this path, even if the table is still empty.
+            val elapsed = android.os.SystemClock.elapsedRealtime() - started
+            if (watch.extendOnce(elapsed)) {
+                sameCard()
+                deadline = started + EmptyWriteWatch.SLOW_TIMEOUT_MS
+                LogStore.i("$detail · still empty after $samples reads · waiting for system")
+            }
             // If the first matching read arrived at the deadline, allow its confirming read.
             if (android.os.SystemClock.elapsedRealtime() >= deadline) {
                 if (finalRead || lastState != "match") break
                 finalRead = true
             }
-            Thread.sleep(300)
+            Thread.sleep(if (elapsed >= 6000L && lastState != "match") 1000L else 300L)
         } while (true)
         LogStore.w("$detail · readback unconfirmed · samples=$samples last=$lastState")
         if (denied) throw WirelessWriteDenied(strings.getString(R.string.wifi_write_denied))

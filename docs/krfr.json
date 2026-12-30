@@ -1,8 +1,8 @@
 {
   "app": "krfr",
-  "latest_version": "2.6.0",
-  "version_code": 24,
-  "update_url": "https://taiai.asia/krfr-v2.6.0-release.apk",
+  "latest_version": "2.6.1",
+  "version_code": 25,
+  "update_url": "https://taiai.asia/krfr-v2.6.1-release.apk",
   "release_date": "2026-12-30",
-  "changelog": "v2.6.0 支持一键双卡覆盖，逐卡显示结果。未选目标时默认使用美国 T-Mobile。可在配置页还原单卡或全部 SIM。官方版新增可选 Root 授权。Android 10 及以上可在进阶模式尝试修改系统报告的 MCC/MNC。Carrier ID 还需要支持测试接口的可调试系统。进阶覆盖可能影响通话、短信和移动数据。请保留 Root 权限，换卡或卸载前先还原。Root 和双卡真机兼容性待验证。"
+  "changelog": "v2.6.1 支持一键双卡覆盖，逐卡显示结果。未选目标时默认使用美国 T-Mobile。可在配置页还原单卡或全部 SIM。官方版新增可选 Root 授权。Android 10 及以上可在进阶模式尝试修改系统报告的 MCC/MNC。Carrier ID 还需要支持测试接口的可调试系统。进阶覆盖可能影响通话、短信和移动数据。请保留 Root 权限，换卡或卸载前先还原。Root 和双卡真机兼容性待验证。还原后切换目标时，系统可能延迟生效。内置无线调试对已提交但仍为空的配置延长回读等待时间至 30 秒，避免重复提交，并连续两次确认结果。"
 }

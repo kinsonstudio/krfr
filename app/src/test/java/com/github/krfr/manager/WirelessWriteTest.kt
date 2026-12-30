@@ -52,4 +52,49 @@ class WirelessWriteTest {
         assertFalse(check.accept(goal))
         assertTrue(check.accept(goal + ("国家码" to "US")))
     }
+
+    @Test fun allowOneLongerReadWindowForRepeatedConfirmedEmptyTable() {
+        val watch = EmptyWriteWatch(WirelessWrite.SUBMITTED, empty)
+        repeat(2) { watch.observe(empty) }
+        assertFalse(watch.extendOnce(6000L))
+        watch.observe(empty)
+        assertTrue(watch.extendOnce(6000L))
+        repeat(5) { watch.observe(empty) }
+        assertFalse(watch.extendOnce(6000L))
+    }
+
+    @Test fun unknownPartialOrPreexistingStateKeepsNormalDeadline() {
+        for (value in listOf(null, goal, goal - "国家码")) {
+            val watch = EmptyWriteWatch(WirelessWrite.SUBMITTED, empty)
+            watch.observe(value)
+            repeat(4) { watch.observe(empty) }
+            assertFalse(watch.extendOnce(6000L))
+        }
+        for (watch in listOf(EmptyWriteWatch(WirelessWrite.SUBMITTED, null),
+                EmptyWriteWatch(WirelessWrite.SUBMITTED, goal), EmptyWriteWatch(WirelessWrite.DENIED, empty))) {
+            repeat(5) { watch.observe(empty) }
+            assertFalse(watch.extendOnce(6000L))
+        }
+    }
+
+    @Test fun slowSystemAppliesAtSixteenSecondsWithoutAnotherSubmission() {
+        var writes = 0
+        val watch = EmptyWriteWatch(WirelessWrite.attempt { writes++ }, empty)
+        val check = WriteConfirmation(goal)
+        var timeout = 12000L
+        for (second in 0L..15L) {
+            val elapsed = second * 1000L
+            assertTrue(elapsed < timeout)
+            watch.observe(empty)
+            assertFalse(check.accept(empty))
+            if (watch.extendOnce(elapsed)) {
+                assertEquals(6000L, elapsed)
+                timeout = EmptyWriteWatch.SLOW_TIMEOUT_MS
+            }
+        }
+        assertEquals(30000L, timeout)
+        assertFalse(check.accept(goal))
+        assertTrue(check.accept(goal))
+        assertEquals(1, writes)
+    }
 }
