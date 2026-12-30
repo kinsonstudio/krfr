@@ -2,7 +2,7 @@
 
 # 📶 krfr
 
-### SIM Country & Carrier Configuration Tool · No Root · Shizuku or wireless debugging
+### SIM Country & Carrier Configuration Tool · Shizuku · Wireless debugging · Optional root
 
 <img src="docs/krfr-icon-preview.png" width="96" alt="krfr logo" />
 
@@ -48,7 +48,7 @@
 | 🌐 | **Trilingual UI** | English / 简体中文 / 繁體中文 — all interface texts localized; auto-matches system language on first launch |
 | 🔄 | **Update Check** | Built-in update checker backed by a fast domestic server (GitHub API as fallback) |
 
-> **v2.5.1** If Android rejects a direct write during Auto Cover over wireless debugging, krfr checks the SIM slot and current settings before trying a fallback. Two consecutive readbacks must match the requested values. The TikTok toolbox adds app troubleshooting and link tools. An HTTP 404 now indicates an unavailable page, not a lost connection. Tested on one Android 16 virtual SIM. Some carrier names remained visible after the override table was cleared. Physical devices and dual SIM setups still need verification.
+> **v2.6.0** Apply the same target to both SIMs and review each result. An empty selection defaults to T-Mobile USA. Reset one or both SIMs from Configuration. The official build adds optional root access. Advanced mode can try to change the reported MCC/MNC on Android 10 or later. Carrier ID also requires a compatible debuggable system with the test interface. Advanced changes can interrupt calls, messages or data. Keep root access and reset before changing SIMs or uninstalling. Root and physical dual SIM devices still need verification.
 
 <p align="center">
   <img src="docs/krfr-240-wireless.png" width="245" alt="krfr 2.4.0 · Wireless debugging" />
@@ -69,7 +69,7 @@
 
 ### 🚀 Quick Start
 
-1. Install krfr. If Shizuku is installed, start it and grant access when prompted. Android 8–10 requires Shizuku.
+1. Install krfr. If Shizuku is installed, start it and grant access when prompted. Use Shizuku, wireless debugging on Android 11+, or root on a rooted device.
 2. On Android 11+, connect to trusted Wi-Fi. If already paired, enable Wireless debugging and return to krfr for automatic reconnection. For first-time pairing, follow these steps. Tap **Find this phone** and allow notifications.
 3. In Developer options, enable Wireless debugging. Tap **Pair device with pairing code** and enter the six digits in the krfr notification.
 4. If necessary, use split screen to enter the port and code from the pairing dialog. For subsequent connections use the port on the main Wireless debugging page.
@@ -120,9 +120,9 @@ app/src/main/java/com/github/krfr/
 ### 🧩 Tech Stack
 
 - **Kotlin + Jetpack Compose** (Material 3)
-- **Shizuku** (`rikka.shizuku:api:13.1.5`) + HiddenApiBypass, fully rootless
+- **Shizuku** (`rikka.shizuku:api:13.1.5`) + HiddenApiBypass
 - [libadb-android 3.1.1](https://github.com/MuntashirAkon/libadb-android/tree/3.1.1) · [Wireless debugging dependencies](app/src/main/assets/wireless-notices.txt)
-- Package `com.github.krfr` · Latest version **v2.5.1**
+- Package `com.github.krfr` · Latest version **v2.6.0**
 - minSdk 26 / targetSdk 35 / compileSdk 37
 
 ### 📄 License

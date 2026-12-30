@@ -126,6 +126,7 @@ fun ShizukuNotReadyScreen(
                     Text(stringResource(R.string.wifi_alternate))
                 }
             }
+            RootEntry()
             Spacer(modifier = Modifier.height(24.dp))
         }
     }

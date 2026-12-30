@@ -127,6 +127,7 @@ internal fun WirelessScreen(canSwitch: Boolean, onSwitch: () -> Unit) {
             }
             Text(stringResource(R.string.wifi_security), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (!state.searching) RootEntry()
             if (canSwitch) TextButton(onClick = onSwitch, modifier = width) { Text(stringResource(R.string.wifi_switch)) }
         }
     }

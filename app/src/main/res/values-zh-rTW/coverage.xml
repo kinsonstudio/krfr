@@ -1,0 +1,21 @@
+<resources>
+    <string name="root_connect">授權使用 Root</string>
+    <string name="root_ready">Root 已連線</string>
+    <string name="root_failed">未取得 Root 授權，或系統無法啟動服務。</string>
+    <string name="root_wait">正在要求 Root…</string>
+    <string name="root_disconnect">中斷 Root 連線</string>
+    <string name="dual_apply">一鍵雙卡覆寫</string>
+    <string name="dual_note">兩張卡都將使用上方目標，成功的卡會取代原有設定與草稿。可點「全部還原」清除覆寫。</string>
+    <string name="adv_mode">進階覆寫</string>
+    <string name="adv_risk">需要 Root。修改系統讀取的電訊商代碼可能影響通話、簡訊和行動數據。系統可能拒絕或重設變更。換卡或解除安裝前請先還原，並保留 Root 授權以便復原。</string>
+    <string name="adv_agree">我了解風險並確認目標</string>
+    <string name="adv_digits">輸入 3 位 MCC 和 2 或 3 位 MNC，保留開頭的零</string>
+    <string name="cid_limit">Carrier ID 需要支援測試介面的可偵錯系統，僅開啟開發人員選項無法啟用。</string>
+    <string name="adv_unavailable">無法安全備份原值，或系統不支援進階寫入。需要 Android 10 以上版本及 Root。</string>
+    <string name="adv_pending">進階記錄已儲存 · 點還原可復原</string>
+    <string name="adv_reset_first">進階記錄仍保留。請先還原，再嘗試新的覆寫。</string>
+    <string name="adv_restore_failed">進階還原未確認。請檢查 Root、原卡槽和目前電訊商代碼後重試，已保留備份。</string>
+    <string name="cover_start">開始覆寫</string>
+    <string name="cover_report">覆寫結果</string>
+    <string name="adv_partial">進階寫入未確認，已保留還原記錄</string>
+</resources>

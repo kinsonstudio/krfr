@@ -130,7 +130,7 @@ object SimStatusReader {
                 .invoke(null, "isub") as IBinder
             val stubClass = Class.forName("com.android.internal.telephony.ISub\$Stub")
             val iSub = stubClass.getMethod("asInterface", IBinder::class.java)
-                .invoke(null, if (android.os.Process.myUid() == 2000) binder else ShizukuBinderWrapper(binder))
+                .invoke(null, if (DeviceAccess.inWorker()) binder else ShizukuBinderWrapper(binder))
             cachedISub = iSub
             readFromISub(iSub, subId)
         }.getOrNull()
@@ -158,7 +158,7 @@ object SimStatusReader {
                 .invoke(null, "phone") as IBinder
             val stubClass = Class.forName("com.android.internal.telephony.ITelephony\$Stub")
             val iTelephony = stubClass.getMethod("asInterface", IBinder::class.java)
-                .invoke(null, if (android.os.Process.myUid() == 2000) binder else ShizukuBinderWrapper(binder))
+                .invoke(null, if (DeviceAccess.inWorker()) binder else ShizukuBinderWrapper(binder))
             cachedITelephony = iTelephony
             iTelephony
         }.getOrNull()

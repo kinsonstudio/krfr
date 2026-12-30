@@ -64,7 +64,7 @@ internal object TelephonyHiddenApi {
             }.getOrNull() ?: rikka.shizuku.SystemServiceHelper.getSystemService("carrier_config") ?: return null
             val stubClass = Class.forName(LOADER_STUB)
             stubClass.getMethod("asInterface", IBinder::class.java)
-                .invoke(null, if (android.os.Process.myUid() == 2000) binder else ShizukuBinderWrapper(binder))
+                .invoke(null, if (DeviceAccess.inWorker()) binder else ShizukuBinderWrapper(binder))
         }.getOrNull()
     }
 }

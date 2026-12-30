@@ -45,7 +45,7 @@ internal object AppSupport {
 
     private fun service(name: String, type: String): Any {
         val binder = checkNotNull(SystemServiceHelper.getSystemService(name))
-        val target = if (Process.myUid() == 2000) binder else ShizukuBinderWrapper(binder)
+        val target = if (DeviceAccess.inWorker()) binder else ShizukuBinderWrapper(binder)
         return Class.forName("$type\$Stub").getMethod("asInterface", IBinder::class.java).invoke(null, target)!!
     }
 

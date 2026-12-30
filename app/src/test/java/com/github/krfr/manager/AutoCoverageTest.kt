@@ -11,8 +11,8 @@ class AutoCoverageTest {
         systemSpn = goal.name, systemDisplay = goal.name, systemCarrier = goal.name)
 
     @Test fun chooseVisibleTarget() {
-        assertEquals(goal, AutoTarget.resolve("", ""))
-        assertEquals(AutoTarget("US", "AT&T"), AutoTarget.resolve("us", ""))
+        assertEquals(AutoTarget("US", "T-Mobile USA"), AutoTarget.resolve("", ""))
+        assertEquals(AutoTarget("US", "T-Mobile USA"), AutoTarget.resolve("us", ""))
         assertEquals(AutoTarget("JP", "Lab 42"), AutoTarget.resolve("jp", " Lab 42 "))
     }
 

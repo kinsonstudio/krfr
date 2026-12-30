@@ -1,0 +1,21 @@
+<resources>
+    <string name="root_connect">授权使用 Root</string>
+    <string name="root_ready">Root 已连接</string>
+    <string name="root_failed">未获得 Root 授权，或系统无法启动服务。</string>
+    <string name="root_wait">正在请求 Root…</string>
+    <string name="root_disconnect">断开 Root 连接</string>
+    <string name="dual_apply">一键双卡覆盖</string>
+    <string name="dual_note">两张卡都将使用上方目标，成功的卡会替换原有配置和草稿。可点「全部还原」清除覆盖。</string>
+    <string name="adv_mode">进阶覆盖</string>
+    <string name="adv_risk">需要 Root。修改系统读取的运营商代码可能影响通话、短信和移动数据。系统可能拒绝或重置改动。换卡或卸载前请先还原，并保留 Root 授权以便恢复。</string>
+    <string name="adv_agree">我了解风险并确认目标</string>
+    <string name="adv_digits">输入 3 位 MCC 和 2 或 3 位 MNC，保留前导零</string>
+    <string name="cid_limit">Carrier ID 需要支持测试接口的可调试系统，仅开启开发者选项无法启用。</string>
+    <string name="adv_unavailable">无法安全备份原值，或系统不支持进阶写入。需要 Android 10 或更高版本及 Root。</string>
+    <string name="adv_pending">进阶记录已保存 · 点还原可恢复原值</string>
+    <string name="adv_reset_first">进阶记录仍保留。请先还原，再尝试新的覆盖。</string>
+    <string name="adv_restore_failed">进阶还原未确认。请检查 Root、原卡槽和当前运营商代码后重试，备份已保留。</string>
+    <string name="cover_start">开始覆盖</string>
+    <string name="cover_report">覆盖结果</string>
+    <string name="adv_partial">进阶写入未确认，已保留还原记录</string>
+</resources>

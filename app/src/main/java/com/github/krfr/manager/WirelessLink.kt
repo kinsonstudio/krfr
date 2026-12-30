@@ -13,6 +13,10 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 internal object DeviceAccess {
+    fun inWorker(): Boolean {
+        val uid = android.os.Process.myUid()
+        return uid == 2000 || (uid == 0 && !com.github.krfr.BuildConfig.OSS)
+    }
     fun ready() = ShizukuHelper.hasPermission() || WirelessLink.active
 }
 
@@ -33,14 +37,20 @@ internal class LocalAdb @JvmOverloads constructor(context: Context, create: Bool
     }
 }
 
-internal class WirelessSession private constructor(private val adb: LocalAdb, private val stream: AdbStream) : Closeable {
+internal interface PhoneSession : Closeable {
+    val closed: Boolean
+    val root: Boolean get() = false
+    fun exchange(line: String): String
+}
+
+internal class WirelessSession private constructor(private val adb: LocalAdb, private val stream: AdbStream) : PhoneSession {
     private val input = stream.openInputStream().bufferedReader()
     private val output = stream.openOutputStream()
     private val queue = Executors.newSingleThreadExecutor { Thread(it, "krfr-phone").apply { isDaemon = true } }
-    val closed get() = stream.isClosed || !adb.isConnected
+    override val closed get() = stream.isClosed || !adb.isConnected
 
     @Synchronized
-    fun exchange(line: String): String {
+    override fun exchange(line: String): String {
         val response = queue.submit<String> {
             output.write((line + "\n").toByteArray())
             output.flush()
@@ -84,7 +94,9 @@ internal class WirelessSession private constructor(private val adb: LocalAdb, pr
 }
 
 internal object WirelessLink {
-    @Volatile private var current: WirelessSession? = null
+    private val rootState = MutableStateFlow(false)
+    val root = rootState.asStateFlow()
+    @Volatile private var current: PhoneSession? = null
     private val connectedState = MutableStateFlow(false)
     val connected = connectedState.asStateFlow()
     val active get() = current != null && !ShizukuHelper.hasPermission()
@@ -102,10 +114,15 @@ internal object WirelessLink {
     }
 
     @Synchronized
-    fun install(session: WirelessSession) {
+    fun install(session: PhoneSession) {
+        if (current?.root == true && !session.root) {
+            Thread { session.close() }.start()
+            return
+        }
         allowReconnect()
         disconnect()
         current = session
+        rootState.value = session.root
         CarrierConfigManager.invalidateReadCaches()
         SimStatusReader.resetServiceCache()
         connectedState.value = true
@@ -116,10 +133,11 @@ internal object WirelessLink {
     }
 
     @Synchronized
-    fun disconnect(expected: WirelessSession? = current) {
+    fun disconnect(expected: PhoneSession? = current) {
         val session = current ?: return
         if (expected !== session) return
         current = null
+        rootState.value = false
         connectedState.value = false
         CarrierConfigManager.invalidateReadCaches()
         SimStatusReader.resetServiceCache()

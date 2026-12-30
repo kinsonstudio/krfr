@@ -183,10 +183,12 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall)
             }
             val wireless by com.github.krfr.manager.WirelessLink.connected.collectAsState()
+            val rooted by com.github.krfr.manager.WirelessLink.root.collectAsState()
+            if (!rooted && !isBusy) RootEntry()
             if (wireless) {
                 TextButton(onClick = { com.github.krfr.manager.WirelessLink.disconnectByUser() },
                     modifier = Modifier.fillMaxWidth(), enabled = !isBusy && !OperationState.isRunning()) {
-                    Text(stringResource(R.string.wifi_disconnect))
+                    Text(stringResource(if (rooted) R.string.root_disconnect else R.string.wifi_disconnect))
                 }
             }
             if (!BuildConfig.OSS) {

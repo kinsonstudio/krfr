@@ -27,13 +27,13 @@ object OperationState {
     }
 
     fun end() {
-        applying.set(false)
         runningThread = null
+        applying.set(false)
     }
 
     fun reset() {
-        applying.set(false)
         runningThread = null
+        applying.set(false)
         cancelled = false
     }
 

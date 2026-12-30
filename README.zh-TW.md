@@ -2,7 +2,7 @@
 
 # 📶 krfr
 
-### SIM 卡國家碼與電訊商配置工具 · 免 Root · Shizuku 或內建無線偵錯
+### SIM 卡國家碼與電訊商配置工具 · Shizuku · 無線偵錯 · 可選 Root
 
 <img src="docs/krfr-icon-preview.png" width="96" alt="krfr logo" />
 
@@ -48,7 +48,7 @@
 | 🌐 | **三語介面** | 英文 / 简体中文 / 繁體中文，全部介面文字本地化，首次進入自動匹配系統語言 |
 | 🔄 | **檢查更新** | 內建更新檢測，優先走國內伺服器（GitHub API 自動兜底） |
 
-> **v2.5.1** 內建無線偵錯執行自動覆寫時，若系統拒絕直接寫入，krfr 會核對卡槽和目前設定，再嘗試備用方式。連續兩次讀取結果與目標一致才確認寫入成功。TikTok 工具箱新增應用程式疑難排解和連結工具。收到 HTTP 404 時會提示頁面無法使用，避免誤報斷線。已在 Android 16 單張虛擬 SIM 上測試。還原後覆寫表已清空，部分名稱仍顯示舊值。實機和雙卡相容性待驗證。
+> **v2.6.0** 支援一鍵雙卡覆寫，逐卡顯示結果。未選目標時預設使用美國 T-Mobile。可在設定頁還原單卡或全部 SIM。官方版新增可選 Root 授權。Android 10 以上可在進階模式嘗試修改系統回報的 MCC/MNC。Carrier ID 還需要支援測試介面的可偵錯系統。進階覆寫可能影響通話、簡訊和行動數據。請保留 Root 權限，換卡或解除安裝前先還原。Root 和雙卡實機相容性待驗證。
 
 <p align="center">
   <img src="docs/krfr-240-wireless.png" width="245" alt="krfr 2.4.0 · Wireless debugging" />
@@ -69,7 +69,7 @@
 
 ### 🚀 快速開始
 
-1. 安裝 krfr。若已安裝 Shizuku，請先啟動並依提示授權。Android 8–10 需要 Shizuku。
+1. 安裝 krfr。若已安裝 Shizuku，請先啟動並依提示授權。優先使用 Shizuku，Android 11 以上支援無線偵錯。已 Root 裝置可主動授權。
 2. Android 11 以上可直接使用內建無線偵錯。連上可信任的 Wi-Fi。已配對的裝置只需開啟無線偵錯，返回 krfr 即可自動重新連線。首次配對請點選「開始尋找本機」並允許通知。
 3. 在開發人員選項啟用「無線偵錯」，選擇「使用配對碼配對裝置」，在 krfr 通知中輸入系統顯示的六位配對碼。
 4. 若未自動找到裝置，請分割畫面保留配對視窗，手動輸入視窗中的連接埠及配對碼。已配對時，請使用無線偵錯首頁的連線埠重新連線。
@@ -120,9 +120,9 @@ app/src/main/java/com/github/krfr/
 ### 🧩 技術棧
 
 - **Kotlin + Jetpack Compose**（Material 3）
-- **Shizuku**（`rikka.shizuku:api:13.1.5`）+ HiddenApiBypass，全程免 Root
+- **Shizuku**（`rikka.shizuku:api:13.1.5`）+ HiddenApiBypass
 - [libadb-android 3.1.1](https://github.com/MuntashirAkon/libadb-android/tree/3.1.1) · [Wireless debugging dependencies](app/src/main/assets/wireless-notices.txt)
-- 套件名稱 `com.github.krfr` · 最新版本 **v2.5.1**
+- 套件名稱 `com.github.krfr` · 最新版本 **v2.6.0**
 - minSdk 26 / targetSdk 35 / compileSdk 37
 
 ### 📄 授權條款

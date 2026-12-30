@@ -14,7 +14,7 @@ internal object TelephonyDump {
         require(service == "carrier_config" || service == "isub")
         if (WirelessLink.active) return WirelessProtocol.dump(service)
         val raw = checkNotNull(SystemServiceHelper.getSystemService(service))
-        val binder = if (android.os.Process.myUid() == 2000) raw else ShizukuBinderWrapper(raw)
+        val binder = if (DeviceAccess.inWorker()) raw else ShizukuBinderWrapper(raw)
         val (read, write) = ParcelFileDescriptor.createPipe()
         val input = ParcelFileDescriptor.AutoCloseInputStream(read)
         val reader = FutureTask { input.bufferedReader().use { it.readText() } }

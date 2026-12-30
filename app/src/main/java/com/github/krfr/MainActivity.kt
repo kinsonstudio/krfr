@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        OperationState.reset()
+        // A configuration change must not release the lock of an in-flight batch.
 
         HiddenApiBypass.addHiddenApiExemptions("L")
         HiddenApiBypass.addHiddenApiExemptions("I")
@@ -263,7 +263,7 @@ class MainActivity : ComponentActivity() {
         if (granted) {
             wirelessChosen = false
             WirelessService.stop()
-            WirelessLink.disconnect()
+            if (!WirelessLink.root.value) WirelessLink.disconnect()
             if (accessPrefs.contains("declined")) accessPrefs.edit().remove("declined").apply()
         } else {
             shizukuBlockReason = resolveShizukuBlockReason(this)

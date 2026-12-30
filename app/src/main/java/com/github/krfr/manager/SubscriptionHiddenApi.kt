@@ -334,7 +334,7 @@ internal object SubscriptionHiddenApi {
     }
 
     internal fun applyWirelessBrand(subId: Int, name: String?) {
-        check(android.os.Process.myUid() == 2000)
+        check(DeviceAccess.inWorker())
         if (name == null) clearCarrierName(null, subId) else setCarrierName(null, subId, name)
     }
 
@@ -581,7 +581,7 @@ internal object SubscriptionHiddenApi {
     }
 
     private fun wrapBinder(binder: IBinder): IBinder {
-        return if (android.os.Process.myUid() == 2000 || syncShellIdentity.get() == true) binder else ShizukuBinderWrapper(binder)
+        return if (DeviceAccess.inWorker() || syncShellIdentity.get() == true) binder else ShizukuBinderWrapper(binder)
     }
 
     private fun getIOplusTelephonyInternalExt(): Any? {

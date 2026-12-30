@@ -1,8 +1,8 @@
 {
   "app": "krfr",
-  "latest_version": "2.5.1",
-  "version_code": 23,
-  "update_url": "https://github.com/kinsonstudio/krfr/releases/download/v2.5.1/krfr-v2.5.1-release.apk",
-  "release_date": "2026-12-29",
-  "changelog": "v2.5.1 内置无线调试执行自动覆盖时，若系统拒绝直接写入，krfr 会核对卡槽和当前配置，再尝试备用方式。连续两次回读与目标一致才确认写入成功。TikTok 工具箱新增应用排查和链接工具。收到 HTTP 404 时会提示页面不可用，避免误报断网。已在 Android 16 单张虚拟 SIM 上测试。还原后覆盖表已清空，部分名称仍显示旧值。真机和双卡兼容性待验证。"
+  "latest_version": "2.6.0",
+  "version_code": 24,
+  "update_url": "https://taiai.asia/krfr-v2.6.0-release.apk",
+  "release_date": "2026-12-30",
+  "changelog": "v2.6.0 支持一键双卡覆盖，逐卡显示结果。未选目标时默认使用美国 T-Mobile。可在配置页还原单卡或全部 SIM。官方版新增可选 Root 授权。Android 10 及以上可在进阶模式尝试修改系统报告的 MCC/MNC。Carrier ID 还需要支持测试接口的可调试系统。进阶覆盖可能影响通话、短信和移动数据。请保留 Root 权限，换卡或卸载前先还原。Root 和双卡真机兼容性待验证。"
 }

@@ -1,0 +1,21 @@
+<resources>
+    <string name="root_connect">Grant root access</string>
+    <string name="root_ready">Root connected</string>
+    <string name="root_failed">Root access was denied or the service could not start.</string>
+    <string name="root_wait">Requesting root…</string>
+    <string name="root_disconnect">Disconnect root</string>
+    <string name="dual_apply">Apply to both SIMs</string>
+    <string name="dual_note">Both SIMs use this target. A successful write replaces that SIM’s settings and draft. Reset all clears both overrides.</string>
+    <string name="adv_mode">Advanced overrides</string>
+    <string name="adv_risk">Requires root. Changing operator codes can affect calls, messages and mobile data. Android may reject or reset the change. Keep root access and reset before swapping SIMs or uninstalling.</string>
+    <string name="adv_agree">I understand the risks and confirm the target</string>
+    <string name="adv_digits">Enter a 3-digit MCC followed by a 2- or 3-digit MNC, including leading zeros</string>
+    <string name="cid_limit">Carrier ID requires a debuggable Android build with the test interface. Developer options alone are insufficient.</string>
+    <string name="adv_unavailable">Original values could not be backed up or advanced access is unavailable. Requires Android 10 or later and root.</string>
+    <string name="adv_pending">Advanced backup saved · Reset to restore</string>
+    <string name="adv_reset_first">An advanced backup exists. Reset before applying another override.</string>
+    <string name="adv_restore_failed">Advanced reset unconfirmed. Check root access, the original slot and the current operator codes. Backup retained.</string>
+    <string name="cover_start">Apply</string>
+    <string name="cover_report">Results</string>
+    <string name="adv_partial">Advanced write unconfirmed. Recovery data retained.</string>
+</resources>

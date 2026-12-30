@@ -14,7 +14,7 @@ import kotlin.system.exitProcess
 
 /** Same APK, same device. The worker has no listening socket, Binder service or command interpreter. */
 internal enum class PhoneOp {
-    CHECK, ISUB, ISUB_FALLBACK, CARRIERS, OVERRIDES, CONFIG, OVERRIDE, SIM, LABEL, AUTO_LABEL, BRAND, SET_BRAND, NOTIFY, NETWORK, SIGNAL, RESET, RESET_ASSIST, APP_SUPPORT
+    CHECK, ISUB, ISUB_FALLBACK, CARRIERS, OVERRIDES, CONFIG, OVERRIDE, SIM, LABEL, AUTO_LABEL, BRAND, SET_BRAND, NOTIFY, NETWORK, SIGNAL, RESET, RESET_ASSIST, APP_SUPPORT, NUMERIC
 }
 
 internal object WirelessProtocol {
@@ -108,7 +108,7 @@ internal object WirelessWorker {
 
     @JvmStatic
     fun main(args: Array<String>) {
-        check(Process.myUid() == 2000)
+        check(DeviceAccess.inWorker())
         if (android.os.Looper.myLooper() == null) android.os.Looper.prepare()
         HiddenApiBypass.addHiddenApiExemptions("L")
         val input = FileInputStream(FileDescriptor.`in`).bufferedReader()
@@ -195,6 +195,10 @@ internal object WirelessWorker {
                 PhoneOp.CONFIG -> writePersistableBundle(TelephonyHiddenApi.getConfigForSubId(id))
                 PhoneOp.RESET -> writeInt(reset(id, request).ordinal)
                 PhoneOp.RESET_ASSIST -> writeInt(if (WirelessResetBridge.launch(requireNotNull(request.readString()))) 1 else 0)
+                PhoneOp.NUMERIC -> {
+                    check(Process.myUid() == 0 && !com.github.krfr.BuildConfig.OSS)
+                    RootBackend.numeric(id, request.readInt(), request.readString().orEmpty(), request.readString().orEmpty())
+                }
                 PhoneOp.APP_SUPPORT -> writeInt(AppSupport.run(id, request.readInt(), request.readInt()))
                 PhoneOp.OVERRIDE -> {
                     val config = request.readPersistableBundle()

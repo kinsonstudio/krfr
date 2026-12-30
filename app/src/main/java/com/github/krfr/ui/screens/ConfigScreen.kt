@@ -54,6 +54,9 @@ import com.github.krfr.data.PresetCarriers
 import com.github.krfr.manager.CarrierConfigManager
 import com.github.krfr.manager.Coverage
 import com.github.krfr.manager.AutoTarget
+import com.github.krfr.manager.AdvancedOverride
+import com.github.krfr.manager.AdvancedPlan
+import com.github.krfr.manager.batchCards
 import com.github.krfr.manager.LogStore
 import com.github.krfr.manager.LogTexts
 import com.github.krfr.manager.OperationState
@@ -203,45 +206,89 @@ fun ConfigScreen(
     }
 
     var repairing by remember { mutableStateOf(false) }
-    AutoRepairEffect(simCards, isApplyingConfig || isLoadingSimCards, edits.keys.toSet(),
+    var selection by remember { mutableStateOf<List<SimCardInfo>>(emptyList()) }
+    AutoRepairEffect(simCards, isApplyingConfig || isLoadingSimCards || selection.isNotEmpty(), edits.keys.toSet(),
         onRefresh = ::refreshSimCards, onBusy = { repairing = it }, onStatus = { msg, error -> pending = true; statusMessage = msg; statusIsError = error })
 
-    fun startCoverage() {
-        val card = effectiveSimCard ?: return
+    var report by rememberSaveable { mutableStateOf<String?>(null) }
+
+    fun startCoverage(plan: AdvancedPlan?) {
+        val cards = selection
         val goal = target ?: return
         if (isApplyingConfig || repairing || isLoadingSimCards || !OperationState.begin()) return
+        selection = emptyList()
         isApplyingConfig = true
         activeAction = "cover"
         statusMessage = null
         coroutineScope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            val lines = mutableListOf<String>()
             try {
-                val result = withContext(Dispatchers.IO) {
+                val ordered = withContext(Dispatchers.IO) {
                     OperationState.markRunning()
-                    CarrierConfigManager.autoCover(appContext, card, goal)
+                    batchCards(cards, readCards(appContext))
                 }
-                val score = goal.score(result)
-                val confirmed = goal.matches(result) && result.savedTarget == goal.fields
-                if (confirmed) committedId = card.subId
-                pending = !confirmed || score < 100
-                statusIsError = false
-                statusMessage = if (confirmed) context.getString(R.string.cover_result, card.slot, score)
-                    else context.getString(R.string.cover_pending)
+                for (card in ordered) {
+                    if (OperationState.wasCancelled()) break
+                    var baseApplied = false
+                    try {
+                        val result = withContext(Dispatchers.IO) {
+                            OperationState.markRunning()
+                            check(!AdvancedOverride.pending(appContext, card.subId)) {
+                                context.getString(R.string.adv_reset_first)
+                            }
+                            CarrierConfigManager.autoCover(appContext, card, goal)
+                        }
+                        if (goal.matches(result) && result.savedTarget == goal.fields) {
+                            baseApplied = true
+                            edits.remove(card.subId)
+                            lines += context.getString(R.string.cover_result, card.slot, goal.score(result))
+                            if (plan != null) {
+                                val detail = withContext(Dispatchers.IO) {
+                                    OperationState.markRunning()
+                                    AdvancedOverride.apply(appContext, card.subId, card.slot - 1, plan, goal.name)
+                                }
+                                lines += detail
+                            }
+                        } else lines += "SIM ${card.slot} · " + context.getString(R.string.cover_pending)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (OperationState.wasCancelled() || e is InterruptedException) break
+                        explainDenial(e)
+                        val reason = if (baseApplied && plan != null && AdvancedOverride.pending(appContext, card.subId))
+                            context.getString(R.string.adv_partial)
+                        else formatErrorMessage(context, e)
+                        val detail = if (baseApplied) context.getString(R.string.adv_mode) + " · " + reason
+                            else context.getString(R.string.save_failed, reason)
+                        lines += "SIM ${card.slot} · " + detail
+                        LogStore.w("SIM ${card.slot} · auto · ${e.javaClass.simpleName} · $reason")
+                    }
+                }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                pending = false
-                statusIsError = true
-                if (!OperationState.wasCancelled()) explainDenial(e)
-                statusMessage = if (OperationState.wasCancelled()) context.getString(R.string.operation_cancelled)
-                    else context.getString(R.string.save_failed, formatErrorMessage(context, e))
-                LogStore.w("SIM ${card.slot} · auto · ${e.message}")
+                if (!OperationState.wasCancelled()) lines += context.getString(R.string.save_failed, formatErrorMessage(context, e))
             } finally {
+                if (OperationState.wasCancelled()) lines += context.getString(R.string.operation_cancelled)
+                report = lines.joinToString("\n").ifBlank { context.getString(R.string.cover_pending) }
                 OperationState.end()
                 isApplyingConfig = false
                 activeAction = null
                 refreshSimCards()
             }
         }
+    }
+
+    if (!BuildConfig.OSS && selection.isNotEmpty() && target != null) {
+        key(target, selection) {
+            CoverOptions(target, selection.map { it.slot }.sorted(), { selection = emptyList() }, ::startCoverage)
+        }
+    }
+    report?.let { message ->
+        if (!offerShizuku) AlertDialog(onDismissRequest = { report = null },
+            title = { Text(stringResource(R.string.cover_report)) },
+            text = { Text(message, Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = { TextButton(onClick = { report = null }) { Text(stringResource(android.R.string.ok)) } })
     }
 
     Box(modifier = Modifier.fillMaxSize().then(
@@ -269,7 +316,8 @@ fun ConfigScreen(
                 selected = effectiveSimCard, target = target,
                 running = activeAction == "cover",
                 canStart = !isApplyingConfig && !repairing && !isLoadingSimCards,
-                onAuto = ::startCoverage
+                onAuto = { effectiveSimCard?.let { selection = listOf(it) } },
+                onBoth = { selection = simCards.toList() }
             )
 
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -544,7 +592,7 @@ private fun CurrentConfigsOverview(
     isLoading: Boolean,
     errorMessage: String?,
     selected: SimCardInfo?, target: AutoTarget?,
-    running: Boolean, canStart: Boolean, onAuto: () -> Unit
+    running: Boolean, canStart: Boolean, onAuto: () -> Unit, onBoth: () -> Unit
 ) {
     SignalPanel {
         val ink = LocalContentColor.current
@@ -580,10 +628,18 @@ private fun CurrentConfigsOverview(
                         disabledContainerColor = ink.copy(.14f), disabledContentColor = ink.copy(.75f)),
                     modifier = Modifier.heightIn(min = 48.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
-                    if (running) StatusBusySpinner(ink)
+                    if (running) StatusBusySpinner(tint)
                     else Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(17.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(if (running) R.string.cover_running else R.string.cover_auto))
+                }
+            }
+            if (simCards.size == 2) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = onBoth, enabled = canStart && target != null,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = ink, disabledContentColor = ink.copy(.55f)),
+                    border = BorderStroke(1.dp, ink.copy(.38f)), modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.dual_apply))
                 }
             }
         }
@@ -616,6 +672,7 @@ private fun StatusBusySpinner(color: Color) {
 @Composable
 private fun SimConfigSummary(simCard: SimCardInfo) {
     val ink = LocalContentColor.current
+    val ctx = LocalContext.current
     val override = simCard.currentConfig
     val name = override["运营商名称"]
     val index = Coverage.score(simCard)
@@ -628,6 +685,9 @@ private fun SimConfigSummary(simCard: SimCardInfo) {
         Text("SIM ${simCard.slot}", color = ink, style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.clip(KrfrPill).background(ink.copy(.14f)).padding(11.dp, 6.dp))
     }
+    if (!BuildConfig.OSS && remember(simCard, OperationState.isRunning()) {
+            AdvancedOverride.pending(ctx, simCard.subId)
+        }) Text(stringResource(R.string.adv_pending), color = ink, style = MaterialTheme.typography.labelMedium)
     Spacer(Modifier.height(7.dp))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(when {

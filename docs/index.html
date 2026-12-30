@@ -286,11 +286,11 @@
 
   <div class="dl-card">
     <div class="dl-meta">
-      <span class="version-tag">v2.5.1</span>
-      <span class="dl-date"><span data-i18n="dl_date">Updated</span> 2026-12-29</span>
-      <span class="dl-name">krfr-v2.5.1-release.apk</span>
+      <span class="version-tag">v2.6.0</span>
+      <span class="dl-date"><span data-i18n="dl_date">Updated</span> 2026-12-30</span>
+      <span class="dl-name">krfr-v2.6.0-release.apk</span>
     </div>
-    <a class="dl-btn" href="krfr-v2.5.1-release.apk" download>
+    <a class="dl-btn" href="krfr-v2.6.0-release.apk" download>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5"/>
         <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
@@ -338,20 +338,20 @@
   <section>
     <h2 data-i18n="sec_features">Features</h2>
     <div class="grid">
-      <div class="feature"><b data-i18n="f9_t">TikTok toolbox</b><span data-i18n="f9_d">Check connectivity from krfr and open TikTok app settings. Website access does not guarantee playback.</span></div>
-      <div class="feature"><b data-i18n="f1_t">SIM country &amp; carrier override</b><span data-i18n="f1_d">Configure country code &amp; carrier name per SIM independently, custom values supported.</span></div>
+      <div class="feature"><b data-i18n="f9_t">TikTok toolbox</b><span data-i18n="f9_d">Check TikTok responses and background data limits, clean up shared links and look up public video details.</span></div>
+      <div class="feature"><b data-i18n="f1_t">SIM country &amp; carrier override</b><span data-i18n="f1_d">Apply one region and carrier to one or both SIMs. Review system readback for each SIM.</span></div>
       <div class="feature"><b data-i18n="f2_t">Live SIM Status</b><span data-i18n="f2_d">Signal strength, network type, MCC/MNC, roaming state &amp; masked ICCID in real time.</span></div>
       <div class="feature"><b data-i18n="f3_t">Backup &amp; Restore</b><span data-i18n="f3_d">One-tap backup of all configs, restore anytime, dual SIM together.</span></div>
       <div class="feature"><b data-i18n="f4_t">Quick Presets</b><span data-i18n="f4_d">Save common configs as presets and switch with one tap.</span></div>
       <div class="feature"><b data-i18n="f5_t">Personalize</b><span data-i18n="f5_d">4 color themes, light/dark mode, custom background image, edit SIM display name.</span></div>
       <div class="feature"><b data-i18n="f6_t">Trilingual UI</b><span data-i18n="f6_d">English (default) / 简体中文 / 繁體中文, language picked on first launch.</span></div>
       <div class="feature"><b data-i18n="f7_t">Runtime Log</b><span data-i18n="f7_d">Every operation logged — view, copy, export, easy to troubleshoot.</span></div>
-      <div class="feature"><b data-i18n="f8_t">Two ways to connect</b><span data-i18n="f8_d">krfr tries Shizuku first. Android 11 and later also support built-in wireless debugging.</span></div>
+      <div class="feature"><b data-i18n="f8_t">Access options</b><span data-i18n="f8_d">Use Shizuku, wireless debugging on Android 11+, or root on a rooted device.</span></div>
     </div>
   </section>
 
   <section>
-    <h2 data-i18n="sec_changelog">Changelog</h2>
+    <h2 id="changelog" data-i18n="sec_changelog">Changelog</h2>
     <div class="cl-search">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
       <input id="clSearch" type="search" autocomplete="off" data-i18n-ph="cl_search" placeholder="Search versions or keywords…">
@@ -360,11 +360,26 @@
     <p class="cl-empty" id="clEmpty" hidden data-i18n="cl_no_result">No matching entries.</p>
     <div class="cl-list">
       <details class="cl-item" open>
-        <summary class="cl-head"><span class="ver">v2.5.1<em>2026-12-29</em><span class="new-badge" data-i18n="badge_new">Latest</span></span><span class="cl-caret" aria-hidden="true"></span></summary>
+        <summary class="cl-head"><span class="ver">v2.6.0<em>2026-12-30</em><span class="new-badge" data-i18n="badge_new">Latest</span></span><span class="cl-caret" aria-hidden="true"></span></summary>
         <ul>
-          <li data-i18n="c251a">If Android rejects a direct write during Auto Cover over wireless debugging, krfr checks the SIM slot and current settings before trying a fallback. Two consecutive readbacks must match the requested values.</li>
-          <li data-i18n="c251b">The TikTok toolbox adds app troubleshooting and link tools. An HTTP 404 now indicates an unavailable page, not a lost connection.</li>
+          <li data-i18n="c260a">Apply the same target to both SIMs and review each result. An empty selection defaults to T-Mobile USA. Reset one or both SIMs from Configuration.</li>
+          <li data-i18n="c260b">The official build adds optional root access. Advanced mode can try to change the reported MCC/MNC on Android 10 or later. Carrier ID also requires a compatible debuggable system with the test interface.</li>
+          <li data-i18n="c260c">Advanced changes can interrupt calls, messages or data. Keep root access and reset before changing SIMs or uninstalling. Root and physical dual SIM devices still need verification.</li>
+        </ul>
+      </details>
+      <details class="cl-item">
+        <summary class="cl-head"><span class="ver">v2.5.1<em>2026-12-29</em></span><span class="cl-caret" aria-hidden="true"></span></summary>
+        <ul>
+          <li data-i18n="c251a">When Android denies a direct write over wireless debugging, Auto Cover checks the SIM slot and current settings before trying a fallback. Two consecutive readbacks must match the requested values.</li>
+          <li data-i18n="c251b">If both methods are denied, krfr explains how to retry with Shizuku. A failed write no longer uses up the automatic retry.</li>
           <li data-i18n="c251c">Tested on one Android 16 virtual SIM. Some carrier names remained visible after the override table was cleared. Physical devices and dual SIM setups still need verification.</li>
+        </ul>
+      </details>
+      <details class="cl-item">
+        <summary class="cl-head"><span class="ver">v2.5.0<em data-i18n="c250label">Included in 2.5.1</em></span><span class="cl-caret" aria-hidden="true"></span></summary>
+        <ul>
+          <li data-i18n="c250a">TikTok diagnostics now distinguish an HTTP 404 from a lost connection. Check whether TikTok is enabled and whether Android limits its background data.</li>
+          <li data-i18n="c250b">Share a link with krfr to remove tracking parameters, expand short links or look up a public video.</li>
         </ul>
       </details>
       <details class="cl-item">
@@ -509,7 +524,7 @@
     <h2 data-i18n="sec_notice">Usage Notes</h2>
     <div class="notice">
       <ul>
-        <li data-i18n="n1">Android 8–10 requires Shizuku. For wireless debugging, use trusted Wi-Fi. To revoke access, forget krfr in the system pairing list.</li>
+        <li data-i18n="n1">Use trusted Wi-Fi for wireless debugging. Choose root only on a device you manage. Reset advanced settings before removing krfr.</li>
         <li data-i18n="n2">Changing MCC/MNC &amp; carrier override only affects region detection in some apps — use as needed.</li>
         <li data-i18n="n3">For learning &amp; research only; do not use for unlawful purposes.</li>
         <li data-i18n="n4">Open source: made by <b>KinsonStudio</b> · based on Nrfr, licensed under Apache-2.0.</li>
@@ -539,7 +554,7 @@ var I18N = {
     "shot_caption": "Previous interface · China Broadnet / China Mobile, MCC/MNC & carrier at a glance",
     "sec_features": "Features",
     "f1_t": "SIM country & carrier override",
-    "f1_d": "Configure country code & carrier name per SIM independently, custom values supported.",
+    "f1_d": "Apply one region and carrier to one or both SIMs. Review system readback for each SIM.",
     "f2_t": "Live SIM Status",
     "f2_d": "Signal strength, network type, MCC/MNC, roaming state & masked ICCID in real time.",
     "f3_t": "Backup & Restore",
@@ -552,8 +567,8 @@ var I18N = {
     "f6_d": "English (default) / 简体中文 / 繁體中文, language picked on first launch.",
     "f7_t": "Runtime Log",
     "f7_d": "Every operation logged — view, copy, export, easy to troubleshoot.",
-    "f8_t": "Two ways to connect",
-    "f8_d": "krfr tries Shizuku first. Android 11 and later also support built-in wireless debugging.",
+    "f8_t": "Access options",
+    "f8_d": "Use Shizuku, wireless debugging on Android 11+, or root on a rooted device.",
     "sec_changelog": "Changelog",
     "sec_demo": "Watch the demo",
     "demo_play": "Play demo · 28s",
@@ -563,9 +578,15 @@ var I18N = {
     "cl_no_result": "No matching entries.",
     "badge_new": "Latest",
     "build_caption": "2.4.0 · Wireless debugging in light and dark mode",
-    "c251a": "If Android rejects a direct write during Auto Cover over wireless debugging, krfr checks the SIM slot and current settings before trying a fallback. Two consecutive readbacks must match the requested values.",
-    "c251b": "The TikTok toolbox adds app troubleshooting and link tools. An HTTP 404 now indicates an unavailable page, not a lost connection.",
+    "c260a": "Apply the same target to both SIMs and review each result. An empty selection defaults to T-Mobile USA. Reset one or both SIMs from Configuration.",
+    "c260b": "The official build adds optional root access. Advanced mode can try to change the reported MCC/MNC on Android 10 or later. Carrier ID also requires a compatible debuggable system with the test interface.",
+    "c260c": "Advanced changes can interrupt calls, messages or data. Keep root access and reset before changing SIMs or uninstalling. Root and physical dual SIM devices still need verification.",
+    "c251a": "When Android denies a direct write over wireless debugging, Auto Cover checks the SIM slot and current settings before trying a fallback. Two consecutive readbacks must match the requested values.",
+    "c251b": "If both methods are denied, krfr explains how to retry with Shizuku. A failed write no longer uses up the automatic retry.",
     "c251c": "Tested on one Android 16 virtual SIM. Some carrier names remained visible after the override table was cleared. Physical devices and dual SIM setups still need verification.",
+    "c250label": "Included in 2.5.1",
+    "c250a": "TikTok diagnostics now distinguish an HTTP 404 from a lost connection. Check whether TikTok is enabled and whether Android limits its background data.",
+    "c250b": "Share a link with krfr to remove tracking parameters, expand short links or look up a public video.",
     "c244a": "When Android denies a SIM reset over built-in wireless debugging, krfr now checks the SIM slot and current overrides before trying a fallback.",
     "c244b": "Reset requires two consecutive readbacks confirming the overrides are gone. If Android still denies access, you can switch to Shizuku and retry.",
     "c244c": "Temporary and persistent resets were tested on an Android 16 virtual SIM. Compatibility with physical devices remains unverified.",
@@ -592,7 +613,7 @@ var I18N = {
     "c220b": "The official build adds a TikTok toolbox at the top left of Configuration. Check network sign-in, DNS, HTTPS and website responses on demand.",
     "c220c": "Custom carrier names are restored in full. SIM name, subscription and SPN are checked separately. Status bar results vary by device.",
     "f9_t": "TikTok toolbox",
-    "f9_d": "Check connectivity from krfr and open TikTok app settings. Website access does not guarantee playback.",
+    "f9_d": "Check TikTok responses and background data limits, clean up shared links and look up public video details.",
     "c210a": "New MIUI interface style, built on Xiaomi's official open-source MiuiX components (NavigationBar, Card, SmallTitle).",
     "c210b": "Three interface styles are now selectable in Personalize: Liquid Glass / MIUI / Native. Liquid Glass visuals are unchanged — only its layout language now matches MIUI.",
     "c200a": "New Liquid Glass interface, rebuilt to the official AndroidLiquidGlass structure: the selected capsule refracts both page content and the icon layer, with drag-to-switch, press dispersion and RTL support.",
@@ -620,7 +641,7 @@ var I18N = {
     "c101c": "New: force-clear task for stuck operations.",
     "c101d": "Interaction polish: page transitions, button press feedback.",
     "sec_notice": "Usage Notes",
-    "n1": "Android 8–10 requires Shizuku. For wireless debugging, use trusted Wi-Fi. To revoke access, forget krfr in the system pairing list.",
+    "n1": "Use trusted Wi-Fi for wireless debugging. Choose root only on a device you manage. Reset advanced settings before removing krfr.",
     "n2": "Changing MCC/MNC & carrier override only affects region detection in some apps — use as needed.",
     "n3": "For learning & research only; do not use for unlawful purposes.",
     "n4": "Open source: made by <b>KinsonStudio</b> · based on Nrfr, licensed under Apache-2.0.",
@@ -641,7 +662,7 @@ var I18N = {
     "shot_caption": "旧版界面 · 中国广电 / 中国移动，国家码与运营商一目了然",
     "sec_features": "功能特性",
     "f1_t": "国家码 / 运营商覆盖",
-    "f1_d": "双 SIM 卡分别配置国家码与运营商名称，支持自定义。",
+    "f1_d": "支持单卡或双卡一起配置地区和运营商名称，可逐卡查看系统回读。",
     "f2_t": "SIM 卡详细状态",
     "f2_d": "实时查看信号强度、网络类型、MCC/MNC、漫游与 ICCID。",
     "f3_t": "配置备份与还原",
@@ -654,8 +675,8 @@ var I18N = {
     "f6_d": "英文（默认）/ 简体中文 / 繁體中文，首次进入先选语言。",
     "f7_t": "运行日志",
     "f7_d": "操作全程记录，可查看、复制、导出，问题一目了然。",
-    "f8_t": "两种授权方式",
-    "f8_d": "优先使用 Shizuku。Android 11 及以上也可用内置无线调试。",
+    "f8_t": "授权方式",
+    "f8_d": "优先使用 Shizuku，Android 11 及以上支持无线调试。已 Root 设备可主动授权。",
     "sec_changelog": "更新日志",
     "sec_demo": "演示视频",
     "demo_play": "观看演示 · 28 秒",
@@ -665,9 +686,15 @@ var I18N = {
     "cl_no_result": "没有匹配的更新记录。",
     "badge_new": "最新",
     "build_caption": "2.4.0 · 内置无线调试，浅色与深色预览",
+    "c260a": "支持一键双卡覆盖，逐卡显示结果。未选目标时默认使用美国 T-Mobile。可在配置页还原单卡或全部 SIM。",
+    "c260b": "官方版新增可选 Root 授权。Android 10 及以上可在进阶模式尝试修改系统报告的 MCC/MNC。Carrier ID 还需要支持测试接口的可调试系统。",
+    "c260c": "进阶覆盖可能影响通话、短信和移动数据。请保留 Root 权限，换卡或卸载前先还原。Root 和双卡真机兼容性待验证。",
     "c251a": "内置无线调试执行自动覆盖时，若系统拒绝直接写入，krfr 会核对卡槽和当前配置，再尝试备用方式。连续两次回读与目标一致才确认写入成功。",
-    "c251b": "TikTok 工具箱新增应用排查和链接工具。收到 HTTP 404 时会提示页面不可用，避免误报断网。",
+    "c251b": "如果系统仍拒绝写入，krfr 会提示如何切换到 Shizuku。写入失败后仍保留自动重试机会。",
     "c251c": "已在 Android 16 单张虚拟 SIM 上测试。还原后覆盖表已清空，部分名称仍显示旧值。真机和双卡兼容性待验证。",
+    "c250label": "随 2.5.1 一同发布",
+    "c250a": "TikTok 检测收到 HTTP 404 时会提示页面不可用，避免误报断网。可查看应用是否启用、后台流量是否受限。",
+    "c250b": "将链接分享给 krfr，即可去除分享参数、展开短链接或查询公开视频信息。",
     "c244a": "修复内置无线调试还原 SIM 时遇到权限错误就直接退出的问题。krfr 会核对卡槽和当前覆盖值，再尝试备用还原方式。",
     "c244b": "连续两次回读确认覆盖已清空后才提示成功。若系统仍拒绝还原，可切换至 Shizuku 授权后重试。",
     "c244c": "已在 Android 16 虚拟 SIM 上测试临时和持久覆盖还原，真机兼容性仍待验证。",
@@ -694,7 +721,7 @@ var I18N = {
     "c220b": "官方版配置页左上角新增 TikTok 工具箱，手动检查网络登录、DNS、HTTPS 和网页响应。",
     "c220c": "修复自定义运营商名称回填，分别核对卡名、订阅名和 SPN。状态栏显示取决于系统。",
     "f9_t": "TikTok 工具箱",
-    "f9_d": "检查网页连接，打开 TikTok 应用信息。网页可访问不代表视频一定能播放。",
+    "f9_d": "检查 TikTok 网站响应和后台流量限制，精简分享链接，查询公开视频信息。",
     "c210a": "新增 MIUI 界面风格，基于小米官方开源组件 MiuiX（NavigationBar / Card / SmallTitle）。",
     "c210b": "「界面风格」现在有三套可选：液态玻璃 / MIUI / 原生。液态玻璃的玻璃效果保持不变，只把版式换成 MIUI 语言。",
     "c200a": "全新液态玻璃界面，按 AndroidLiquidGlass 官方结构重做：选中胶囊同时折射页面内容与图标层，支持拖动换页、按压色散与 RTL。",
@@ -722,7 +749,7 @@ var I18N = {
     "c101c": "新增强制清除任务：操作卡住时可强制终止",
     "c101d": "交互动效优化：页面切换动画、按钮按压反馈",
     "sec_notice": "使用须知",
-    "n1": "Android 8–10 需要 Shizuku。无线调试请使用可信 Wi-Fi。如需撤销权限，可在系统的已配对设备中取消 krfr 配对。",
+    "n1": "请使用可信 Wi-Fi 进行无线调试。仅在自己管理的设备上授权 Root，卸载前请先还原进阶配置。",
     "n2": "修改国家码 / 运营商覆盖仅影响部分应用的地区判定逻辑，请按需使用。",
     "n3": "本工具仅用于学习与技术研究，请勿用于违规用途。",
     "n4": "开源项目：由 <b>KinsonStudio</b> 制作 · 基于 Nrfr 开源，遵循 Apache-2.0 许可。",
@@ -743,7 +770,7 @@ var I18N = {
     "shot_caption": "舊版介面 · 中國廣電 / 中國移動，國家碼與電訊商一目了然",
     "sec_features": "功能特性",
     "f1_t": "國家碼 / 電訊商覆蓋",
-    "f1_d": "雙 SIM 卡分別配置國家碼與電訊商名稱，支援自訂。",
+    "f1_d": "可為單卡或雙卡一起設定地區和電訊商名稱，逐卡查看系統回讀。",
     "f2_t": "SIM 卡詳細狀態",
     "f2_d": "即時查看訊號強度、網絡類型、MCC/MNC、漫遊與 ICCID。",
     "f3_t": "配置備份與還原",
@@ -756,8 +783,8 @@ var I18N = {
     "f6_d": "英文（預設）/ 简体中文 / 繁體中文，首次進入先選語言。",
     "f7_t": "執行日誌",
     "f7_d": "操作全程記錄，可檢視、複製、匯出，問題一目了然。",
-    "f8_t": "兩種授權方式",
-    "f8_d": "優先使用 Shizuku。Android 11 以上也可使用內建無線偵錯。",
+    "f8_t": "授權方式",
+    "f8_d": "優先使用 Shizuku，Android 11 以上支援無線偵錯。已 Root 裝置可主動授權。",
     "sec_changelog": "更新日誌",
     "sec_demo": "示範影片",
     "demo_play": "觀看示範 · 28 秒",
@@ -767,9 +794,15 @@ var I18N = {
     "cl_no_result": "沒有符合的更新記錄。",
     "badge_new": "最新",
     "build_caption": "2.4.0 · 內建無線偵錯，淺色與深色預覽",
+    "c260a": "支援一鍵雙卡覆寫，逐卡顯示結果。未選目標時預設使用美國 T-Mobile。可在設定頁還原單卡或全部 SIM。",
+    "c260b": "官方版新增可選 Root 授權。Android 10 以上可在進階模式嘗試修改系統回報的 MCC/MNC。Carrier ID 還需要支援測試介面的可偵錯系統。",
+    "c260c": "進階覆寫可能影響通話、簡訊和行動數據。請保留 Root 權限，換卡或解除安裝前先還原。Root 和雙卡實機相容性待驗證。",
     "c251a": "內建無線偵錯執行自動覆寫時，若系統拒絕直接寫入，krfr 會核對卡槽和目前設定，再嘗試備用方式。連續兩次讀取結果與目標一致才確認寫入成功。",
-    "c251b": "TikTok 工具箱新增應用程式疑難排解和連結工具。收到 HTTP 404 時會提示頁面無法使用，避免誤報斷線。",
+    "c251b": "如果系統仍拒絕寫入，krfr 會提示如何切換至 Shizuku。寫入失敗後仍保留自動重試機會。",
     "c251c": "已在 Android 16 單張虛擬 SIM 上測試。還原後覆寫表已清空，部分名稱仍顯示舊值。實機和雙卡相容性待驗證。",
+    "c250label": "隨 2.5.1 一同發布",
+    "c250a": "TikTok 檢測收到 HTTP 404 時會提示頁面無法使用，避免誤報斷線。可查看應用程式是否啟用、背景流量是否受限。",
+    "c250b": "將連結分享給 krfr，即可移除分享參數、展開短連結或查詢公開影片資訊。",
     "c244a": "修復內建無線偵錯還原 SIM 時遇到權限錯誤就直接結束的問題。krfr 會核對卡槽和目前的覆寫值，再嘗試備用還原方式。",
     "c244b": "連續兩次讀取確認覆寫已清空後才會提示成功。若系統仍拒絕還原，可切換至 Shizuku 授權後重試。",
     "c244c": "已在 Android 16 虛擬 SIM 上測試暫時與持久覆寫的還原，實機相容性仍待驗證。",
@@ -796,7 +829,7 @@ var I18N = {
     "c220b": "官方版設定頁左上角新增 TikTok 工具箱，手動檢查網路登入、DNS、HTTPS 和網頁回應。",
     "c220c": "修復自訂電訊商名稱回填，分別核對卡名、訂閱名稱與 SPN。狀態列顯示依系統而異。",
     "f9_t": "TikTok 工具箱",
-    "f9_d": "檢查網頁連線，開啟 TikTok 應用程式資訊。可存取網頁不代表影片一定能播放。",
+    "f9_d": "檢查 TikTok 網站回應和背景流量限制，精簡分享連結，查詢公開影片資訊。",
     "c210a": "新增 MIUI 介面風格，基於小米官方開源元件 MiuiX（NavigationBar / Card / SmallTitle）。",
     "c210b": "「介面風格」有兩套以上可選：液態玻璃 / MIUI / 原生。液態玻璃的玻璃效果保持不變，只把版式換成 MIUI 語言。",
     "c200a": "全新液態玻璃介面，依 AndroidLiquidGlass 官方結構重做：選中膠囊同時折射頁面內容與圖示層，支援拖曳換頁、按壓色散與 RTL。",
@@ -824,7 +857,7 @@ var I18N = {
     "c101c": "新增強制清除任務：操作卡住時可強制終止",
     "c101d": "互動動效優化：頁面切換動畫、按鈕按壓回饋",
     "sec_notice": "使用須知",
-    "n1": "Android 8–10 需要 Shizuku。無線偵錯請使用可信任的 Wi-Fi。如需撤銷權限，可在系統的已配對裝置中取消 krfr 配對。",
+    "n1": "請使用可信 Wi-Fi 進行無線偵錯。僅在自己管理的裝置授權 Root，解除安裝前請先還原進階設定。",
     "n2": "修改國家碼 / 電訊商覆蓋僅影響部分應用程式的地區判定邏輯，請按需使用。",
     "n3": "本工具僅用於學習與技術研究，請勿用於違規用途。",
     "n4": "開源專案：由 <b>KinsonStudio</b> 製作 · 基於 Nrfr 開源，遵循 Apache-2.0 授權。",

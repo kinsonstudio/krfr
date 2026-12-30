@@ -15,9 +15,10 @@ internal data class AutoTarget(val country: String, val name: String) {
     companion object {
         fun resolve(region: String, name: String, incompleteCustom: Boolean = false): AutoTarget? {
             if (incompleteCustom) return null
-            val country = region.trim().uppercase().ifEmpty { "JP" }
+            val country = region.trim().uppercase().ifEmpty { "US" }
             if (!country.matches(Regex("[A-Z]{2}")) || country == "CN") return null
             val carrier = name.trim().ifEmpty {
+                if (country == "US") return AutoTarget("US", "T-Mobile USA")
                 PresetCarriers.presets.firstOrNull { it.region == country }?.displayName ?: return null
             }
             return AutoTarget(country, carrier)

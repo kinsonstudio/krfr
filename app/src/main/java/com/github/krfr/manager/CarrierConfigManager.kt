@@ -157,22 +157,26 @@ object CarrierConfigManager {
         val active = (0..1).mapNotNull { slots[it] ?: getSubIdForSlotViaApi(context, it) }.distinct()
         check(active.isNotEmpty()) { LanguageManager.applyLocale(context).getString(R.string.no_sim) }
         val warnings = linkedSetOf<String>()
-        var failures = 0
+        val failures = mutableListOf<String>()
         var denied: WirelessResetDenied? = null
         for (subId in active) {
+            if (OperationState.wasCancelled() || Thread.currentThread().isInterrupted) throw InterruptedException()
             runCatching {
                 val result = resetCarrierConfig(context, subId)
                 warnings += result.warnings
             }.onFailure {
-                failures++
+                if (it is InterruptedException) throw it
+                val slot = slots.entries.firstOrNull { entry -> entry.value == subId }?.key
+                val which = if (slot != null) "SIM ${slot + 1}" else "subId $subId"
+                failures += "$which · ${it.message ?: it.javaClass.simpleName}"
                 if (it is WirelessResetDenied) denied = it
                 LogStore.e("subId=$subId · " + LogTexts.t("reset_failed", it.message.orEmpty()))
             }
         }
         invalidateReadCaches()
-        if (failures > 0) {
+        if (failures.isNotEmpty()) {
             denied?.let { throw it }
-            throw IllegalStateException("有 $failures 张卡还原失败，请查看运行日志")
+            throw IllegalStateException(failures.joinToString("\n"))
         }
         if (warnings.isEmpty()) LogStore.i(LogTexts.t("reset_all_done", System.currentTimeMillis() - startedAt, active.size))
         return CarrierConfigOperationResult(warnings.toList())
@@ -300,6 +304,11 @@ object CarrierConfigManager {
                 if (prefs.getBoolean("slot_${slot}_set", false)) complete = false
                 continue
             }
+            // Never replay an explicit advanced operation during boot or a background refresh.
+            if (AdvancedOverride.pending(context, subId)) {
+                pending.remove("sub_${subId}_set")
+                continue
+            }
             val prefix = when {
                 pending.remove("sub_${subId}_set") -> "sub_$subId"
                 // Old versions saved by slot only. Adopt only if the live configuration still matches.
@@ -423,6 +432,11 @@ object CarrierConfigManager {
         ensureDeviceAccess()
         invalidateReadCaches()
         require(!carrierName.isNullOrBlank() || countryCode?.length == 2)
+        check(!AdvancedOverride.pending(context, subId) || retry &&
+            savedTarget(context.getSharedPreferences(PREFS_SESSION, Context.MODE_PRIVATE), subId) ==
+            CarrierReadback.normalize(mapOf("国家码" to countryCode.orEmpty(), "运营商名称" to carrierName.orEmpty()))) {
+            LanguageManager.applyLocale(context).getString(R.string.adv_reset_first)
+        }
         val previous = previousName(context, subId)
         val before = SubscriptionLabel.read(subId)
         LogStore.i(LogTexts.t("config_set", subId, countryCode ?: "-", carrierName ?: "-"))
@@ -465,6 +479,14 @@ object CarrierConfigManager {
         ensureDeviceAccess()
         invalidateReadCaches()
         val prefs = context.getSharedPreferences(PREFS_SESSION, Context.MODE_PRIVATE)
+        try {
+            AdvancedOverride.restore(context, subId)
+        } catch (e: InterruptedException) {
+            throw e
+        } catch (e: Exception) {
+            LogStore.w("Advanced reset subId=$subId · ${e.javaClass.simpleName}")
+            error(LanguageManager.applyLocale(context).getString(R.string.adv_restore_failed))
+        }
         val slot = getPhoneIdForSubId(context, subId)
         val live = slot?.let { getCurrentConfigsByDumpsys(forceRefresh = true)[it] }
         val target = savedTarget(prefs, subId).ifEmpty {
@@ -618,18 +640,34 @@ object CarrierConfigManager {
         }
         // ADB completion is not confirmation. Delayed vendor writes can arrive after a negative acknowledgement.
         val confirmation = WriteConfirmation(target)
-        val deadline = android.os.SystemClock.elapsedRealtime() + if (denied) 2500L else 8000L
+        val deadline = android.os.SystemClock.elapsedRealtime() + if (denied) 2500L else 12000L
+        var samples = 0
+        var lastState = ""
+        var finalRead = false
         do {
             checkActive()
-            if (confirmation.accept(getCurrentConfigsByDumpsys(forceRefresh = true)[slot])) {
+            val actual = getCurrentConfigsByDumpsys(forceRefresh = true)[slot]
+            samples++
+            lastState = when {
+                actual == null -> "missing"
+                actual.isEmpty() -> "empty"
+                CarrierReadback.matches(actual, target) -> "match"
+                else -> "different"
+            }
+            if (confirmation.accept(actual)) {
                 sameCard()
                 LogStore.i("$detail · verified twice")
                 syncSubscriptionAfterOverride(context, id, config)
                 return
             }
+            // If the first matching read arrived at the deadline, allow its confirming read.
+            if (android.os.SystemClock.elapsedRealtime() >= deadline) {
+                if (finalRead || lastState != "match") break
+                finalRead = true
+            }
             Thread.sleep(300)
-        } while (android.os.SystemClock.elapsedRealtime() < deadline)
-        LogStore.w("$detail · readback unconfirmed")
+        } while (true)
+        LogStore.w("$detail · readback unconfirmed · samples=$samples last=$lastState")
         if (denied) throw WirelessWriteDenied(strings.getString(R.string.wifi_write_denied))
         error(failed)
     }
