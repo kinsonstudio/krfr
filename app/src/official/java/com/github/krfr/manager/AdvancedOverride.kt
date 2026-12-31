@@ -29,13 +29,50 @@ internal object AdvancedOverride {
         check(id >= 0 && slot in 0..1 && SubscriptionManager.getSlotIndex(id) == slot)
     }
 
-    private fun numeric(id: Int, slot: Int, from: String, to: String) {
+    // Capture before standard coverage changes the reported SIM name. Each SIM has its own snapshot.
+    fun capture(ctx: Context, id: Int, slot: Int, plan: AdvancedPlan): OriginalOperator {
         checkCard(id, slot)
-        check(WirelessLink.root.value)
-        WirelessProtocol.call(PhoneOp.NUMERIC, id, {
+        val tm = ctx.getSystemService(TelephonyManager::class.java).createForSubscriptionId(id)
+        val original = OriginalOperator(tm.simOperator.orEmpty(), tm.simOperatorName.orEmpty())
+        check(Build.VERSION.SDK_INT >= 29 && validNumeric(original.numeric) &&
+            (if (plan.useRoot) WirelessLink.root.value else DeviceAccess.ready()) &&
+            (plan.useRoot || original.spn.length <= 256)) {
+            LanguageManager.applyLocale(ctx).getString(R.string.adv_unavailable)
+        }
+        return original
+    }
+
+    // Called either through the existing Shizuku binder wrapper or inside the local ADB worker.
+    fun testNumeric(id: Int, slot: Int, expected: String, value: String, spn: String) {
+        require(validNumeric(expected) && validNumeric(value) && spn.length <= 256)
+        check(DeviceAccess.inWorker() || ShizukuHelper.hasPermission())
+        checkCard(id, slot)
+        val phone = checkNotNull(SubscriptionHiddenApi.getITelephony())
+        val type = Class.forName("com.android.internal.telephony.ITelephony")
+        val setter = type.methods.filter { it.name == "setCarrierTestOverride" &&
+            it.parameterCount in 9..10 && it.parameterTypes.first() == Int::class.javaPrimitiveType &&
+            it.parameterTypes.drop(1).all { arg -> arg == String::class.java }
+        }.maxByOrNull { it.parameterCount } ?: throw NoSuchMethodException("setCarrierTestOverride")
+        val tm = TelephonyManager::class.java
+        val manager = tm.getMethod("getDefault").invoke(null)
+        check(tm.getMethod("getSimOperatorNumericForPhone", Int::class.javaPrimitiveType)
+            .invoke(manager, slot) == expected)
+        checkCard(id, slot)
+        setter.invoke(phone, *carrierTestArguments(setter.parameterCount, id, value, spn))
+    }
+
+    private fun numeric(id: Int, slot: Int, from: String, to: String, root: Boolean, spn: String) {
+        checkCard(id, slot)
+        if (!root && !WirelessLink.active) {
+            testNumeric(id, slot, from, to, spn)
+            return
+        }
+        if (root) check(WirelessLink.root.value)
+        WirelessProtocol.call(if (root) PhoneOp.NUMERIC else PhoneOp.CARRIER_TEST, id, {
             writeInt(slot)
             writeString(from)
             writeString(to)
+            if (!root) writeString(spn)
         }) { Unit }
     }
 
@@ -75,15 +112,17 @@ internal object AdvancedOverride {
     }
 
     @Synchronized
-    fun apply(ctx: Context, id: Int, slot: Int, plan: AdvancedPlan, name: String): String {
+    fun apply(ctx: Context, id: Int, slot: Int, plan: AdvancedPlan, name: String, original: OriginalOperator): String {
         val strings = LanguageManager.applyLocale(ctx)
         checkCard(id, slot)
         check(!pending(ctx, id)) { strings.getString(R.string.adv_reset_first) }
         val tm = ctx.getSystemService(TelephonyManager::class.java).createForSubscriptionId(id)
         val old = tm.simOperator.orEmpty()
-        check(validNumeric(old) && WirelessLink.root.value) { strings.getString(R.string.adv_unavailable) }
+        check(validNumeric(old) && old == original.numeric &&
+            (if (plan.useRoot) WirelessLink.root.value else DeviceAccess.ready() && name.length <= 256)) { strings.getString(R.string.adv_unavailable) }
         val cid = plan.carrierId
         val data = JSONObject().put("id", id).put("slot", slot).put("original", old).put("target", plan.numeric)
+            .put("root", plan.useRoot).put("spn", original.spn)
         if (cid != null) {
             check(carrierTestAvailable)
             val previous = tm.simCarrierId
@@ -97,11 +136,11 @@ internal object AdvancedOverride {
         if (old != plan.numeric || (cid != null && cid != data.getInt("fromId"))) save(ctx, id, data)
         if (old != plan.numeric) {
             try {
-                numeric(id, slot, old, plan.numeric)
+                numeric(id, slot, old, plan.numeric, plan.useRoot, name)
             } catch (e: InterruptedException) {
                 throw e
             } catch (e: Exception) {
-                LogStore.w("SIM ${slot + 1} · MCC/MNC · ${e.message}")
+                LogStore.w("SIM ${slot + 1} · MCC/MNC · ${TelephonyHiddenApi.unwrapCause(e).javaClass.simpleName}")
                 // A lost acknowledgement can follow a successful write. Read it back before reporting.
             }
         }
@@ -115,7 +154,7 @@ internal object AdvancedOverride {
         val liveId = if (cid == null) null else tm.simCarrierId
         val cidText = if (cid == null) "" else " · Carrier ID " + liveId + if (idOk && liveId == cid) " ✓" else " ?"
         val warning = if (numberOk && live == plan.numeric && idOk && liveId == cid) ""
-            else "\n" + strings.getString(R.string.adv_partial)
+            else "\n" + strings.getString(if (!numberOk) R.string.adv_denied else R.string.adv_partial)
         LogStore.i("SIM ${slot + 1} · MCC/MNC verified=${numberOk && live == plan.numeric} · Carrier ID=${if (cid == null) "skip" else idOk}")
         return "MCC/MNC " + live.ifBlank { "?" } + (if (numberOk && live == plan.numeric) " ✓" else " ?") + cidText + warning
     }
@@ -133,7 +172,19 @@ internal object AdvancedOverride {
         val target = data.getString("target")
         val step = restoreStep(tm.simOperator, original, target)
         check(step != RestoreStep.CONFLICT)
-        if (step == RestoreStep.RESTORE) numeric(id, slot, target, original)
+        // 2.6.1 journals predate the test interface and always used the root property writer.
+        if (step == RestoreStep.RESTORE) {
+            val root = if (data.has("root")) data.getBoolean("root") else true
+            val spn = if (root) "" else data.getString("spn")
+            try {
+                numeric(id, slot, target, original, root, spn)
+            } catch (e: InterruptedException) {
+                throw e
+            } catch (e: Exception) {
+                // A lost reply can follow a completed restore. Keep the journal unless verified.
+                LogStore.w("SIM ${slot + 1} · MCC/MNC reset · ${TelephonyHiddenApi.unwrapCause(e).javaClass.simpleName}")
+            }
+        }
         check(confirmed(id, slot) { tm.simOperator == original })
         if (data.has("fromId")) {
             val from = data.getInt("fromId")

@@ -5,7 +5,9 @@ import com.github.krfr.model.SimCardInfo
 internal fun validNumeric(value: String) = value.length in 5..6 &&
     value.all { it in '0'..'9' } && !value.startsWith("000")
 
-internal data class AdvancedPlan(val numeric: String, val carrierId: Int?) {
+internal data class OriginalOperator(val numeric: String, val spn: String)
+
+internal data class AdvancedPlan(val numeric: String, val carrierId: Int?, val useRoot: Boolean = false) {
     init {
         require(validNumeric(numeric))
         require(carrierId == null || carrierId > 0)

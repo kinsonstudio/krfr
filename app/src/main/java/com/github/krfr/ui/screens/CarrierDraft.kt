@@ -39,3 +39,10 @@ internal fun carrierValue(preset: PresetCarriers.CarrierPreset?, custom: String)
 // Only edited subscriptions have a draft. Clean fields always follow fresh system data.
 internal fun draftFor(sim: SimCardInfo, edits: Map<Int, SlotFormDraft>) =
     edits[sim.subId] ?: draftFromSimConfig(sim)
+
+internal fun SlotFormDraft.changeRegion(code: String, custom: Boolean) = copy(
+    countryCode = code,
+    isCustomCountryCode = custom,
+    customCountryCode = if (custom) code else customCountryCode,
+    carrier = carrier?.takeIf { it.region.isEmpty() || it.region == code }
+)

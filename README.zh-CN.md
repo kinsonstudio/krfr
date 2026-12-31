@@ -48,7 +48,13 @@
 | 🌐 | **三语界面** | 英文 / 简体中文 / 繁體中文，全部界面文字本地化，首次进入自动匹配系统语言 |
 | 🔄 | **检查更新** | 内置更新检测，优先走国内服务器（GitHub API 自动兜底） |
 
-> **v2.6.1** 还原后切换目标时，系统可能延迟生效。内置无线调试对已提交但仍为空的配置延长回读等待时间至 30 秒，避免重复提交，并连续两次确认结果。 支持一键双卡覆盖，逐卡显示结果。未选目标时默认使用美国 T-Mobile。可在配置页还原单卡或全部 SIM。官方版新增可选 Root 授权。Android 10 及以上可在进阶模式尝试修改系统报告的 MCC/MNC。Carrier ID 还需要支持测试接口的可调试系统。进阶覆盖可能影响通话、短信和移动数据。请保留 Root 权限，换卡或卸载前先还原。Root 和双卡真机兼容性待验证。
+> **v2.7.0** 按地区和运营商自动匹配 MCC/MNC，共 79 个预设。未选目标时默认美国 T-Mobile（310260）。自定义名称无法匹配时可继续普通覆盖。
+>
+> 官方版在 Android 10 及以上可通过 Shizuku 尝试进阶覆盖，Android 11 及以上也可用内置无线调试。保留 Root 选项。设备可能拒绝写入，真机兼容性待验证。
+>
+> SIM 状态页保留 MNC 前导零。系统读数和订阅记录不同时分别显示。双卡会逐卡备份和回读。
+>
+> 进阶覆盖可能影响通话、短信、移动数据和 Carrier ID。换卡或卸载前请先还原，免 Root 还原后可能需要重启。通过 Root 写入的配置需要 Root 还原。
 
 <p align="center">
   <img src="docs/krfr-240-wireless.png" width="245" alt="krfr 2.4.0 · Wireless debugging" />
@@ -122,7 +128,7 @@ app/src/main/java/com/github/krfr/
 - **Kotlin + Jetpack Compose**（Material 3）
 - **Shizuku**（`rikka.shizuku:api:13.1.5`）+ HiddenApiBypass
 - [libadb-android 3.1.1](https://github.com/MuntashirAkon/libadb-android/tree/3.1.1) · [Wireless debugging dependencies](app/src/main/assets/wireless-notices.txt)
-- 包名 `com.github.krfr` · 最新版本 **v2.6.1**
+- 包名 `com.github.krfr` · 最新版本 **v2.7.0**
 - minSdk 26 / targetSdk 35 / compileSdk 37
 
 ### 📄 许可证

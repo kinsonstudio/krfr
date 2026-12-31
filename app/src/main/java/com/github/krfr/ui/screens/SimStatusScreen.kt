@@ -177,10 +177,16 @@ private fun SimStatusCard(status: SimStatusInfo) {
             androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 15.dp),
                 color = MaterialTheme.colorScheme.outlineVariant)
             DetailGrid(
-                items = listOf(
+                items = listOfNotNull(
                     stringResource(R.string.field_carrier) to (status.carrierName to MaterialTheme.colorScheme.onSurface),
                     stringResource(R.string.field_country) to (status.countryIso to MaterialTheme.colorScheme.onSurface),
-                    "MCC / MNC" to ("${status.mcc} / ${status.mnc}" to MaterialTheme.colorScheme.onSurface),
+                    stringResource(R.string.operator_reported) to (
+                        (status.reportedOperator?.let { "${it.take(3)} / ${it.drop(3)}" } ?: "—")
+                            to MaterialTheme.colorScheme.onSurface),
+                    if (status.reportedOperator != status.mcc + status.mnc && status.mcc != "—")
+                        stringResource(R.string.operator_subscription) to
+                            ("${status.mcc} / ${status.mnc}" to MaterialTheme.colorScheme.onSurfaceVariant)
+                    else null,
                     stringResource(R.string.field_network) to (status.networkType to KrfrAdaptive.link()),
                     stringResource(R.string.field_signal) to (signalValue to signalColor),
                     stringResource(R.string.field_roaming) to (roamingText to roamingColor),

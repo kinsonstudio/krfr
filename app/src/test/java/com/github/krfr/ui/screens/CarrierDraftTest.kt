@@ -32,4 +32,13 @@ class CarrierDraftTest {
         assertEquals("", draftFromSimConfig(sim(1, "")).value())
         assertEquals("", draftFromSimConfig(sim(1, "X")).copy(customCarrierName = "  ").value())
     }
+
+    @Test fun switchingRegionsDropsStalePresets() {
+        val jp = draftFromSimConfig(sim(7, "NTT docomo"))
+        assertEquals("44010", jp.carrier?.numeric)
+        assertNull(jp.changeRegion("US", false).carrier)
+        assertNull(jp.changeRegion("US", true).carrier)
+        assertEquals("44010", jp.changeRegion("JP", true).carrier?.numeric)
+        assertEquals("Label", draftFromSimConfig(sim(2, "Label")).changeRegion("US", false).value())
+    }
 }

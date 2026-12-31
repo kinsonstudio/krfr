@@ -14,7 +14,7 @@ import kotlin.system.exitProcess
 
 /** Same APK, same device. The worker has no listening socket, Binder service or command interpreter. */
 internal enum class PhoneOp {
-    CHECK, ISUB, ISUB_FALLBACK, CARRIERS, OVERRIDES, CONFIG, OVERRIDE, SIM, LABEL, AUTO_LABEL, BRAND, SET_BRAND, NOTIFY, NETWORK, SIGNAL, RESET, RESET_ASSIST, APP_SUPPORT, NUMERIC
+    CHECK, ISUB, ISUB_FALLBACK, CARRIERS, OVERRIDES, CONFIG, OVERRIDE, SIM, LABEL, AUTO_LABEL, BRAND, SET_BRAND, NOTIFY, NETWORK, SIGNAL, RESET, RESET_ASSIST, APP_SUPPORT, NUMERIC, CARRIER_TEST
 }
 
 internal object WirelessProtocol {
@@ -195,6 +195,11 @@ internal object WirelessWorker {
                 PhoneOp.CONFIG -> writePersistableBundle(TelephonyHiddenApi.getConfigForSubId(id))
                 PhoneOp.RESET -> writeInt(reset(id, request).ordinal)
                 PhoneOp.RESET_ASSIST -> writeInt(if (WirelessResetBridge.launch(requireNotNull(request.readString()))) 1 else 0)
+                PhoneOp.CARRIER_TEST -> {
+                    check(!com.github.krfr.BuildConfig.OSS && DeviceAccess.inWorker())
+                    AdvancedOverride.testNumeric(id, request.readInt(), requireNotNull(request.readString()),
+                        requireNotNull(request.readString()), requireNotNull(request.readString()))
+                }
                 PhoneOp.NUMERIC -> {
                     check(Process.myUid() == 0 && !com.github.krfr.BuildConfig.OSS)
                     RootBackend.numeric(id, request.readInt(), request.readString().orEmpty(), request.readString().orEmpty())

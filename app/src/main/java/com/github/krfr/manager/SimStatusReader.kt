@@ -74,8 +74,15 @@ object SimStatusReader {
     private fun readOne(context: android.content.Context, card: SimCardInfo): SimStatusInfo {
         val info = getSubscriptionInfo(card.subId)
 
-        val mcc = info?.let { reflectInt(it, "getMcc") }?.takeIf { it > 0 }?.toString() ?: "—"
-        val mnc = info?.let { reflectInt(it, "getMnc") }?.takeIf { it > 0 }?.toString() ?: "—"
+        // SubscriptionInfo can retain the original values. Read the live API independently.
+        val reported = runCatching {
+            context.getSystemService(TelephonyManager::class.java)
+                .createForSubscriptionId(card.subId).simOperator
+        }.getOrNull()?.takeIf(::validNumeric)
+        val mcc = info?.let { reflectString(it, "getMccString") }?.takeIf { it.length == 3 }
+            ?: info?.let { reflectInt(it, "getMcc") }?.takeIf { it > 0 }?.toString()?.padStart(3, '0') ?: "—"
+        val mnc = info?.let { reflectString(it, "getMncString") }?.takeIf { it.length in 2..3 }
+            ?: info?.let { reflectInt(it, "getMnc") }?.takeIf { it in 0..999 }?.toString()?.padStart(2, '0') ?: "—"
         // 国家/地区：有覆盖时显示覆盖国家码；还原后按 MCC（SIM 物理数据）解析，460=中国。
         // 不用 SubInfo 的 countryIso——还原后它可能残留旧覆盖值（如 HK/JP）。
         val countryIso = card.currentConfig["国家码"]?.takeIf { it.isNotBlank() }?.uppercase()
@@ -116,7 +123,8 @@ object SimStatusReader {
             dataRoaming = roaming,
             iccidMasked = maskIccId(iccid),
             simState = stateText?.let { com.github.krfr.data.LanguageManager.applyLocale(context).getString(it) } ?: "—",
-            hasOverride = card.currentConfig.isNotEmpty()
+            hasOverride = card.currentConfig.isNotEmpty(),
+            reportedOperator = reported
         )
     }
 

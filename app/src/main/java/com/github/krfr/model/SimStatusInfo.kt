@@ -14,5 +14,6 @@ data class SimStatusInfo(
     val dataRoaming: Boolean,
     val iccidMasked: String,
     val simState: String,
-    val hasOverride: Boolean
+    val hasOverride: Boolean,
+    val reportedOperator: String? = null
 )

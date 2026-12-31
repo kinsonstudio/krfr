@@ -7,15 +7,20 @@
     <string name="dual_apply">一键双卡覆盖</string>
     <string name="dual_note">两张卡都将使用上方目标，成功的卡会替换原有配置和草稿。可点「全部还原」清除覆盖。</string>
     <string name="adv_mode">进阶覆盖</string>
-    <string name="adv_risk">需要 Root。修改系统读取的运营商代码可能影响通话、短信和移动数据。系统可能拒绝或重置改动。换卡或卸载前请先还原，并保留 Root 授权以便恢复。</string>
+    <string name="adv_risk">修改运营商代码可能影响通话、短信、移动数据和 Carrier ID。免 Root 模式使用系统测试接口，还原后可能仍需重启。换卡或卸载前请先还原。</string>
     <string name="adv_agree">我了解风险并确认目标</string>
-    <string name="adv_digits">输入 3 位 MCC 和 2 或 3 位 MNC，保留前导零</string>
     <string name="cid_limit">Carrier ID 需要支持测试接口的可调试系统，仅开启开发者选项无法启用。</string>
-    <string name="adv_unavailable">无法安全备份原值，或系统不支持进阶写入。需要 Android 10 或更高版本及 Root。</string>
+    <string name="adv_unavailable">需要 Android 10 或更高版本、有效授权和可备份的原始运营商代码。</string>
     <string name="adv_pending">进阶记录已保存 · 点还原可恢复原值</string>
     <string name="adv_reset_first">进阶记录仍保留。请先还原，再尝试新的覆盖。</string>
-    <string name="adv_restore_failed">进阶还原未确认。请检查 Root、原卡槽和当前运营商代码后重试，备份已保留。</string>
+    <string name="adv_restore_failed">进阶还原未确认，备份已保留。请检查授权和原卡槽。原先通过 Root 写入的配置需要 Root 还原。</string>
     <string name="cover_start">开始覆盖</string>
     <string name="cover_report">覆盖结果</string>
     <string name="adv_partial">进阶写入未确认，已保留还原记录</string>
+    <string name="adv_matched">自动匹配的运营商代码</string>
+    <string name="adv_shell">使用 Shizuku 或内置无线调试，系统可能拒绝。</string>
+    <string name="adv_no_match">没有与该地区和名称匹配的代码。请选预设运营商，或继续普通覆盖。</string>
+    <string name="adv_denied">系统拒绝了进阶覆盖或未回读到目标值。请先还原，再尝试其他授权方式。</string>
+    <string name="operator_reported">系统 MCC / MNC</string>
+    <string name="operator_subscription">订阅 MCC / MNC</string>
 </resources>

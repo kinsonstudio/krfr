@@ -286,11 +286,11 @@
 
   <div class="dl-card">
     <div class="dl-meta">
-      <span class="version-tag">v2.6.1</span>
-      <span class="dl-date"><span data-i18n="dl_date">Updated</span> 2026-12-30</span>
-      <span class="dl-name">krfr-v2.6.1-release.apk</span>
+      <span class="version-tag">v2.7.0</span>
+      <span class="dl-date"><span data-i18n="dl_date">Updated</span> 2026-12-31</span>
+      <span class="dl-name">krfr-v2.7.0-release.apk</span>
     </div>
-    <a class="dl-btn" href="krfr-v2.6.1-release.apk" download>
+    <a class="dl-btn" href="krfr-v2.7.0-release.apk" download>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5"/>
         <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
@@ -339,7 +339,7 @@
     <h2 data-i18n="sec_features">Features</h2>
     <div class="grid">
       <div class="feature"><b data-i18n="f9_t">TikTok toolbox</b><span data-i18n="f9_d">Check TikTok responses and background data limits, clean up shared links and look up public video details.</span></div>
-      <div class="feature"><b data-i18n="f1_t">SIM country &amp; carrier override</b><span data-i18n="f1_d">Apply one region and carrier to one or both SIMs. Review system readback for each SIM.</span></div>
+      <div class="feature"><b data-i18n="f1_t">SIM country &amp; carrier override</b><span data-i18n="f1_d">Pick a region and carrier for one or both SIMs. Advanced mode matches MCC/MNC automatically.</span></div>
       <div class="feature"><b data-i18n="f2_t">Live SIM Status</b><span data-i18n="f2_d">Signal strength, network type, MCC/MNC, roaming state &amp; masked ICCID in real time.</span></div>
       <div class="feature"><b data-i18n="f3_t">Backup &amp; Restore</b><span data-i18n="f3_d">One-tap backup of all configs, restore anytime, dual SIM together.</span></div>
       <div class="feature"><b data-i18n="f4_t">Quick Presets</b><span data-i18n="f4_d">Save common configs as presets and switch with one tap.</span></div>
@@ -360,7 +360,16 @@
     <p class="cl-empty" id="clEmpty" hidden data-i18n="cl_no_result">No matching entries.</p>
     <div class="cl-list">
       <details class="cl-item" open>
-        <summary class="cl-head"><span class="ver">v2.6.1<em>2026-12-30</em><span class="new-badge" data-i18n="badge_new">Latest</span></span><span class="cl-caret" aria-hidden="true"></span></summary>
+        <summary class="cl-head"><span class="ver">v2.7.0<em>2026-12-31</em><span class="new-badge" data-i18n="badge_new">Latest</span></span><span class="cl-caret" aria-hidden="true"></span></summary>
+        <ul>
+          <li data-i18n="c270a">krfr matches MCC/MNC automatically for 79 carrier presets. An empty selection defaults to T-Mobile USA (310260). Standard mode remains available for unmatched custom names.</li>
+          <li data-i18n="c270b">The official build can request advanced overrides via Shizuku on Android 10+ or wireless debugging on Android 11+. Root remains optional. Devices may reject requests. Physical device compatibility is unverified.</li>
+          <li data-i18n="c270c">SIM status preserves leading zeros in MNCs and shows both system and subscription values when they differ. Each SIM has its own backup and readback.</li>
+          <li data-i18n="c270d">Advanced changes can affect calls, messages, mobile data and Carrier ID. Reset before swapping SIMs or uninstalling. A reboot may be needed after a non-root reset. Changes made with root require root to restore.</li>
+        </ul>
+      </details>
+      <details class="cl-item">
+        <summary class="cl-head"><span class="ver">v2.6.1<em>2026-12-30</em></span><span class="cl-caret" aria-hidden="true"></span></summary>
         <ul>
           <li data-i18n="c261a">Dual SIM support, optional root access and advanced overrides are included in this release. See 2.6.0 below for requirements and risks.</li>
           <li data-i18n="c261b">After a reset, Android may take longer to apply a new target. Wireless debugging now waits up to 30 seconds for a delayed update without resending it. Two readbacks must match.</li>
@@ -532,7 +541,7 @@
     <div class="notice">
       <ul>
         <li data-i18n="n1">Use trusted Wi-Fi for wireless debugging. Choose root only on a device you manage. Reset advanced settings before removing krfr.</li>
-        <li data-i18n="n2">Changing MCC/MNC &amp; carrier override only affects region detection in some apps — use as needed.</li>
+        <li data-i18n="n2">Advanced changes can affect calls, messages, mobile data and Carrier ID. Reset before swapping SIMs or uninstalling. A reboot may be needed after a non-root reset. Changes made with root require root to restore.</li>
         <li data-i18n="n3">For learning &amp; research only; do not use for unlawful purposes.</li>
         <li data-i18n="n4">Open source: made by <b>KinsonStudio</b> · based on Nrfr, licensed under Apache-2.0.</li>
       </ul>
@@ -561,7 +570,7 @@ var I18N = {
     "shot_caption": "Previous interface · China Broadnet / China Mobile, MCC/MNC & carrier at a glance",
     "sec_features": "Features",
     "f1_t": "SIM country & carrier override",
-    "f1_d": "Apply one region and carrier to one or both SIMs. Review system readback for each SIM.",
+    "f1_d": "Pick a region and carrier for one or both SIMs. Advanced mode matches MCC/MNC automatically.",
     "f2_t": "Live SIM Status",
     "f2_d": "Signal strength, network type, MCC/MNC, roaming state & masked ICCID in real time.",
     "f3_t": "Backup & Restore",
@@ -585,6 +594,10 @@ var I18N = {
     "cl_no_result": "No matching entries.",
     "badge_new": "Latest",
     "build_caption": "2.4.0 · Wireless debugging in light and dark mode",
+    "c270a": "krfr matches MCC/MNC automatically for 79 carrier presets. An empty selection defaults to T-Mobile USA (310260). Standard mode remains available for unmatched custom names.",
+    "c270b": "The official build can request advanced overrides via Shizuku on Android 10+ or wireless debugging on Android 11+. Root remains optional. Devices may reject requests. Physical device compatibility is unverified.",
+    "c270c": "SIM status preserves leading zeros in MNCs and shows both system and subscription values when they differ. Each SIM has its own backup and readback.",
+    "c270d": "Advanced changes can affect calls, messages, mobile data and Carrier ID. Reset before swapping SIMs or uninstalling. A reboot may be needed after a non-root reset. Changes made with root require root to restore.",
     "c261a": "Dual SIM support, optional root access and advanced overrides are included in this release. See 2.6.0 below for requirements and risks.",
     "c261b": "After a reset, Android may take longer to apply a new target. Wireless debugging now waits up to 30 seconds for a delayed update without resending it. Two readbacks must match.",
     "c260label": "Included in 2.6.1",
@@ -652,7 +665,7 @@ var I18N = {
     "c101d": "Interaction polish: page transitions, button press feedback.",
     "sec_notice": "Usage Notes",
     "n1": "Use trusted Wi-Fi for wireless debugging. Choose root only on a device you manage. Reset advanced settings before removing krfr.",
-    "n2": "Changing MCC/MNC & carrier override only affects region detection in some apps — use as needed.",
+    "n2": "Advanced changes can affect calls, messages, mobile data and Carrier ID. Reset before swapping SIMs or uninstalling. A reboot may be needed after a non-root reset. Changes made with root require root to restore.",
     "n3": "For learning & research only; do not use for unlawful purposes.",
     "n4": "Open source: made by <b>KinsonStudio</b> · based on Nrfr, licensed under Apache-2.0.",
     "ft1": "Made by",
@@ -672,7 +685,7 @@ var I18N = {
     "shot_caption": "旧版界面 · 中国广电 / 中国移动，国家码与运营商一目了然",
     "sec_features": "功能特性",
     "f1_t": "国家码 / 运营商覆盖",
-    "f1_d": "支持单卡或双卡一起配置地区和运营商名称，可逐卡查看系统回读。",
+    "f1_d": "为单卡或双卡选择地区和运营商，进阶模式自动匹配 MCC/MNC。",
     "f2_t": "SIM 卡详细状态",
     "f2_d": "实时查看信号强度、网络类型、MCC/MNC、漫游与 ICCID。",
     "f3_t": "配置备份与还原",
@@ -696,6 +709,10 @@ var I18N = {
     "cl_no_result": "没有匹配的更新记录。",
     "badge_new": "最新",
     "build_caption": "2.4.0 · 内置无线调试，浅色与深色预览",
+    "c270a": "按地区和运营商自动匹配 MCC/MNC，共 79 个预设。未选目标时默认美国 T-Mobile（310260）。自定义名称无法匹配时可继续普通覆盖。",
+    "c270b": "官方版在 Android 10 及以上可通过 Shizuku 尝试进阶覆盖，Android 11 及以上也可用内置无线调试。保留 Root 选项。设备可能拒绝写入，真机兼容性待验证。",
+    "c270c": "SIM 状态页保留 MNC 前导零。系统读数和订阅记录不同时分别显示。双卡会逐卡备份和回读。",
+    "c270d": "进阶覆盖可能影响通话、短信、移动数据和 Carrier ID。换卡或卸载前请先还原，免 Root 还原后可能需要重启。通过 Root 写入的配置需要 Root 还原。",
     "c261a": "本次一并上线一键双卡覆盖、可选 Root 授权和进阶覆盖。使用条件和风险见下方 2.6.0 说明。",
     "c261b": "还原后切换目标时，系统可能延迟生效。内置无线调试对已提交但仍为空的配置延长回读等待时间至 30 秒，避免重复提交，并连续两次确认结果。",
     "c260label": "随 2.6.1 一同发布",
@@ -763,7 +780,7 @@ var I18N = {
     "c101d": "交互动效优化：页面切换动画、按钮按压反馈",
     "sec_notice": "使用须知",
     "n1": "请使用可信 Wi-Fi 进行无线调试。仅在自己管理的设备上授权 Root，卸载前请先还原进阶配置。",
-    "n2": "修改国家码 / 运营商覆盖仅影响部分应用的地区判定逻辑，请按需使用。",
+    "n2": "进阶覆盖可能影响通话、短信、移动数据和 Carrier ID。换卡或卸载前请先还原，免 Root 还原后可能需要重启。通过 Root 写入的配置需要 Root 还原。",
     "n3": "本工具仅用于学习与技术研究，请勿用于违规用途。",
     "n4": "开源项目：由 <b>KinsonStudio</b> 制作 · 基于 Nrfr 开源，遵循 Apache-2.0 许可。",
     "ft1": "由",
@@ -783,7 +800,7 @@ var I18N = {
     "shot_caption": "舊版介面 · 中國廣電 / 中國移動，國家碼與電訊商一目了然",
     "sec_features": "功能特性",
     "f1_t": "國家碼 / 電訊商覆蓋",
-    "f1_d": "可為單卡或雙卡一起設定地區和電訊商名稱，逐卡查看系統回讀。",
+    "f1_d": "為單卡或雙卡選擇地區和電訊商，進階模式自動配對 MCC/MNC。",
     "f2_t": "SIM 卡詳細狀態",
     "f2_d": "即時查看訊號強度、網絡類型、MCC/MNC、漫遊與 ICCID。",
     "f3_t": "配置備份與還原",
@@ -807,6 +824,10 @@ var I18N = {
     "cl_no_result": "沒有符合的更新記錄。",
     "badge_new": "最新",
     "build_caption": "2.4.0 · 內建無線偵錯，淺色與深色預覽",
+    "c270a": "依地區和電訊商自動配對 MCC/MNC，共 79 個預設。未選目標時預設使用美國 T-Mobile（310260）。自訂名稱無法配對時可繼續一般覆寫。",
+    "c270b": "官方版在 Android 10 以上可透過 Shizuku 嘗試進階覆寫，Android 11 以上也可用內建無線偵錯。保留 Root 選項。裝置可能拒絕寫入，實機相容性待驗證。",
+    "c270c": "SIM 狀態頁保留 MNC 開頭的零。系統讀值和訂閱記錄不同時分開顯示。雙卡會逐卡備份和讀取確認。",
+    "c270d": "進階覆寫可能影響通話、簡訊、行動數據和 Carrier ID。換卡或解除安裝前請先還原，免 Root 還原後可能需要重新啟動。透過 Root 寫入的設定需要 Root 還原。",
     "c261a": "本次一併推出一鍵雙卡覆寫、可選 Root 授權和進階覆寫。使用條件和風險見下方 2.6.0 說明。",
     "c261b": "還原後切換目標時，系統可能延遲生效。內建無線偵錯對已提交但仍為空的設定延長讀取等待時間至 30 秒，避免重複提交，並連續兩次確認結果。",
     "c260label": "隨 2.6.1 一同發布",
@@ -874,7 +895,7 @@ var I18N = {
     "c101d": "互動動效優化：頁面切換動畫、按鈕按壓回饋",
     "sec_notice": "使用須知",
     "n1": "請使用可信 Wi-Fi 進行無線偵錯。僅在自己管理的裝置授權 Root，解除安裝前請先還原進階設定。",
-    "n2": "修改國家碼 / 電訊商覆蓋僅影響部分應用程式的地區判定邏輯，請按需使用。",
+    "n2": "進階覆寫可能影響通話、簡訊、行動數據和 Carrier ID。換卡或解除安裝前請先還原，免 Root 還原後可能需要重新啟動。透過 Root 寫入的設定需要 Root 還原。",
     "n3": "本工具僅用於學習與技術研究，請勿用於違規用途。",
     "n4": "開源專案：由 <b>KinsonStudio</b> 製作 · 基於 Nrfr 開源，遵循 Apache-2.0 授權。",
     "ft1": "由",

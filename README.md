@@ -48,7 +48,13 @@
 | 🌐 | **Trilingual UI** | English / 简体中文 / 繁體中文 — all interface texts localized; auto-matches system language on first launch |
 | 🔄 | **Update Check** | Built-in update checker backed by a fast domestic server (GitHub API as fallback) |
 
-> **v2.6.1** After a reset, Android may take longer to apply a new target. Wireless debugging now waits up to 30 seconds for a delayed update without resending it. Two readbacks must match. Apply the same target to both SIMs and review each result. An empty selection defaults to T-Mobile USA. Reset one or both SIMs from Configuration. The official build adds optional root access. Advanced mode can try to change the reported MCC/MNC on Android 10 or later. Carrier ID also requires a compatible debuggable system with the test interface. Advanced changes can interrupt calls, messages or data. Keep root access and reset before changing SIMs or uninstalling. Root and physical dual SIM devices still need verification.
+> **v2.7.0** krfr matches MCC/MNC automatically for 79 carrier presets. An empty selection defaults to T-Mobile USA (310260). Standard mode remains available for unmatched custom names.
+>
+> The official build can request advanced overrides via Shizuku on Android 10+ or wireless debugging on Android 11+. Root remains optional. Devices may reject requests. Physical device compatibility is unverified.
+>
+> SIM status preserves leading zeros in MNCs and shows both system and subscription values when they differ. Each SIM has its own backup and readback.
+>
+> Advanced changes can affect calls, messages, mobile data and Carrier ID. Reset before swapping SIMs or uninstalling. A reboot may be needed after a non-root reset. Changes made with root require root to restore.
 
 <p align="center">
   <img src="docs/krfr-240-wireless.png" width="245" alt="krfr 2.4.0 · Wireless debugging" />
@@ -122,7 +128,7 @@ app/src/main/java/com/github/krfr/
 - **Kotlin + Jetpack Compose** (Material 3)
 - **Shizuku** (`rikka.shizuku:api:13.1.5`) + HiddenApiBypass
 - [libadb-android 3.1.1](https://github.com/MuntashirAkon/libadb-android/tree/3.1.1) · [Wireless debugging dependencies](app/src/main/assets/wireless-notices.txt)
-- Package `com.github.krfr` · Latest version **v2.6.1**
+- Package `com.github.krfr` · Latest version **v2.7.0**
 - minSdk 26 / targetSdk 35 / compileSdk 37
 
 ### 📄 License

@@ -606,7 +606,7 @@ internal object SubscriptionHiddenApi {
         }
     }
 
-    private fun getITelephony(): Any? {
+    internal fun getITelephony(): Any? {
         return runCatching {
             val binder = Class.forName("android.os.ServiceManager")
                 .getMethod("getService", String::class.java)

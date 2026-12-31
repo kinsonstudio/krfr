@@ -231,10 +231,15 @@ fun ConfigScreen(
                     if (OperationState.wasCancelled()) break
                     var baseApplied = false
                     try {
+                        var original: com.github.krfr.manager.OriginalOperator? = null
                         val result = withContext(Dispatchers.IO) {
                             OperationState.markRunning()
                             check(!AdvancedOverride.pending(appContext, card.subId)) {
                                 context.getString(R.string.adv_reset_first)
+                            }
+                            if (plan != null) {
+                                check(plan.numeric == goal.numeric)
+                                original = AdvancedOverride.capture(appContext, card.subId, card.slot - 1, plan)
                             }
                             CarrierConfigManager.autoCover(appContext, card, goal)
                         }
@@ -245,7 +250,7 @@ fun ConfigScreen(
                             if (plan != null) {
                                 val detail = withContext(Dispatchers.IO) {
                                     OperationState.markRunning()
-                                    AdvancedOverride.apply(appContext, card.subId, card.slot - 1, plan, goal.name)
+                                    AdvancedOverride.apply(appContext, card.subId, card.slot - 1, plan, goal.name, checkNotNull(original))
                                 }
                                 lines += detail
                             }
@@ -379,12 +384,10 @@ fun ConfigScreen(
                 isExpanded = isCountryCodeMenuExpanded,
                 onExpandedChange = { isCountryCodeMenuExpanded = it },
                 onCountryCodeSelected = { code ->
-                    val keep = selectedCarrier?.region.let { it == code || it.isNullOrEmpty() }
-                    edit(draft.copy(countryCode = code, isCustomCountryCode = false,
-                        carrier = selectedCarrier.takeIf { keep }))
+                    edit(draft.changeRegion(code, custom = false))
                 },
                 onCustomSelected = {
-                    edit(draft.copy(isCustomCountryCode = true, countryCode = customCountryCode))
+                    edit(draft.changeRegion(customCountryCode, custom = true))
                 }
             )
 
@@ -393,7 +396,7 @@ fun ConfigScreen(
                     value = customCountryCode,
                     onValueChange = {
                         if (it.length <= 2 && it.all { char -> char in 'A'..'Z' || char in 'a'..'z' }) {
-                            edit(draft.copy(customCountryCode = it.uppercase(), countryCode = it.uppercase()))
+                            edit(draft.changeRegion(it.uppercase(), custom = true))
                         }
                     }
                 )

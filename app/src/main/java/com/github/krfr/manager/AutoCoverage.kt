@@ -5,6 +5,7 @@ import com.github.krfr.model.SimCardInfo
 
 /** Fully specified target shown before the user initiates a one-tap write. */
 internal data class AutoTarget(val country: String, val name: String) {
+    val numeric get() = PresetCarriers.match(country, name)?.numeric
     val fields get() = mapOf("国家码" to country.lowercase(), "运营商名称" to name)
 
     fun score(card: SimCardInfo) = Coverage.score(card.copy(savedTarget = fields))
@@ -15,11 +16,12 @@ internal data class AutoTarget(val country: String, val name: String) {
     companion object {
         fun resolve(region: String, name: String, incompleteCustom: Boolean = false): AutoTarget? {
             if (incompleteCustom) return null
-            val country = region.trim().uppercase().ifEmpty { "US" }
+            val country = region.trim().uppercase().ifEmpty {
+                PresetCarriers.match("", name)?.region ?: "US"
+            }
             if (!country.matches(Regex("[A-Z]{2}")) || country == "CN") return null
             val carrier = name.trim().ifEmpty {
-                if (country == "US") return AutoTarget("US", "T-Mobile USA")
-                PresetCarriers.presets.firstOrNull { it.region == country }?.displayName ?: return null
+                PresetCarriers.defaultFor(country)?.displayName ?: return null
             }
             return AutoTarget(country, carrier)
         }

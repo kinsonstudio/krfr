@@ -60,14 +60,15 @@ internal fun RootEntry() {
 @Composable
 internal fun CoverOptions(goal: AutoTarget, slots: List<Int>, close: () -> Unit, start: (AdvancedPlan?) -> Unit) {
     val root by WirelessLink.root.collectAsState()
-    val usa = goal.country == "US" && goal.name == "T-Mobile USA"
+    val numeric = remember(goal) { goal.numeric }
+    val canMatch = numeric != null && validNumeric(numeric)
+    val usa = numeric == "310260"
     var advanced by remember { mutableStateOf(false) }
-    var numeric by remember { mutableStateOf(if (usa) "310260" else "") }
     var carrier by remember { mutableStateOf(false) }
     var cid by remember { mutableStateOf(if (usa) "1" else "") }
-    var agreed by remember { mutableStateOf(false) }
+    var agreed by remember(goal, root) { mutableStateOf(false) }
     val supported = Build.VERSION.SDK_INT >= 30 && AdvancedOverride.carrierTestAvailable
-    val allowed = !advanced || (Build.VERSION.SDK_INT >= 29 && root && validNumeric(numeric) &&
+    val allowed = !advanced || (Build.VERSION.SDK_INT >= 29 && canMatch &&
         (!carrier || (supported && (cid.toIntOrNull() ?: 0) > 0)) && agreed)
     AlertDialog(onDismissRequest = close,
         title = { Text(stringResource(if (slots.size == 2) R.string.dual_apply else R.string.cover_auto)) },
@@ -79,20 +80,27 @@ internal fun CoverOptions(goal: AutoTarget, slots: List<Int>, close: () -> Unit,
                 if (slots.size == 2) Text(stringResource(R.string.dual_note))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.adv_mode), Modifier.weight(1f))
-                    Switch(checked = advanced, onCheckedChange = { advanced = it; agreed = false })
+                    Switch(checked = advanced, enabled = canMatch, onCheckedChange = { advanced = it; agreed = false })
                 }
-                if (advanced) {
+                if (!canMatch) Text(stringResource(R.string.adv_no_match),
+                    style = MaterialTheme.typography.bodySmall)
+                if (advanced && numeric != null) {
+                    Surface(shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.secondaryContainer) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(stringResource(R.string.adv_matched), style = MaterialTheme.typography.labelMedium)
+                            Text("MCC ${numeric.take(3)}   ·   MNC ${numeric.drop(3)}",
+                                style = MaterialTheme.typography.titleLarge)
+                            Text(stringResource(if (root) R.string.root_ready else R.string.adv_shell),
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                     Text(stringResource(R.string.adv_risk), color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium)
                     if (Build.VERSION.SDK_INT < 29) Text(stringResource(R.string.adv_unavailable))
                     else {
                         RootEntry()
-                        OutlinedTextField(numeric, {
-                            numeric = it.filter { c -> c in '0'..'9' }.take(6)
-                            agreed = false
-                        }, label = { Text("MCC + MNC") }, supportingText = { Text(stringResource(R.string.adv_digits)) },
-                            modifier = Modifier.fillMaxWidth(), singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(carrier, { carrier = it; agreed = false }, enabled = supported)
                             Text("Carrier ID")
@@ -113,7 +121,7 @@ internal fun CoverOptions(goal: AutoTarget, slots: List<Int>, close: () -> Unit,
         },
         confirmButton = {
             TextButton(enabled = allowed, onClick = {
-                start(if (advanced) AdvancedPlan(numeric, if (carrier) cid.toIntOrNull() else null) else null)
+                start(if (advanced) AdvancedPlan(requireNotNull(numeric), if (carrier) cid.toIntOrNull() else null, root) else null)
             }) { Text(stringResource(R.string.cover_start)) }
         },
         dismissButton = { TextButton(onClick = close) { Text(stringResource(android.R.string.cancel)) } }
